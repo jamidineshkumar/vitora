@@ -157,7 +157,7 @@ export default function Home() {
   async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const studentEmail = email.trim().toLowerCase();
-    if (!/^[a-z0-9._%+-]+@vitapstudent\\.ac\\.in$/.test(studentEmail)) {
+    if (!/^[a-z0-9._%+-]+@vitapstudent\.ac\.in$/.test(studentEmail)) {
       setAuthMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in.");
       return;
     }
@@ -435,7 +435,7 @@ export default function Home() {
 
       {authOpen && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) { setAuthOpen(false); setAuthMessage(""); } }}>
-          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Only VIT-AP student email addresses are allowed. We’ll email you a verification link every time you sign in.</p><form onSubmit={sendMagicLink}><label htmlFor="email">VIT-AP STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@vitapstudent.ac.in" pattern="[A-Za-z0-9._%+-]+@vitapstudent\\.ac\\.in" autoComplete="email" /><button className="primary-button" type="submit" disabled={loading}>{loading ? "Sending..." : "Send verification link"} <ArrowUpRight size={16} /></button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small></section>
+          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Only VIT-AP student email addresses are allowed. We’ll email you a verification link every time you sign in.</p><form onSubmit={sendMagicLink}><label htmlFor="email">VIT-AP STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@vitapstudent.ac.in" pattern="[A-Za-z0-9._%+-]+@vitapstudent\.ac\.in" autoComplete="email" /><button className="primary-button" type="submit" disabled={loading}>{loading ? "Sending..." : "Send verification link"} <ArrowUpRight size={16} /></button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small></section>
         </div>
       )}
 
