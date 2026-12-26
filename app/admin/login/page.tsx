@@ -1,3 +1,4 @@
+import "../../access.css";
 import Link from "next/link";
 
 export default function AdminLogin() {
