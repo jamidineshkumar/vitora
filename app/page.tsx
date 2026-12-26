@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Bell, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Compass,
@@ -148,7 +148,7 @@ export default function Home() {
     setIntroStep(3);
   }, []);
 
-  async function sendMagicLink(event: React.FormEvent<HTMLFormElement>) {
+  async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) {
       setAuthMessage("Sign-in is not configured yet. Add the Supabase environment variables in Vercel.");
@@ -191,7 +191,7 @@ export default function Home() {
     setSelectedEvent(null);
   }
 
-  async function submitProviderApplication(event: React.FormEvent<HTMLFormElement>) {
+  async function submitProviderApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !userEmail) {
       setAuthOpen(true);
