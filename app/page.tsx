@@ -89,7 +89,11 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [myPasses, setMyPasses] = useState<string[]>([]);
-  const [mobileMenu, setMobileMenu] = useState(false);\n  const [orgName, setOrgName] = useState("");\n  const [orgDescription, setOrgDescription] = useState("");\n  const [orgSubmitting, setOrgSubmitting] = useState(false);\n  const [orgStatus, setOrgStatus] = useState("");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [orgName, setOrgName] = useState("");
+  const [orgDescription, setOrgDescription] = useState("");
+  const [orgSubmitting, setOrgSubmitting] = useState(false);
+  const [orgStatus, setOrgStatus] = useState("");
   const [approvedProvider, setApprovedProvider] = useState<{ id: string; campus_id: string } | null>(null);
   const [eventDraft, setEventDraft] = useState({ title: "", category: "Cultural", description: "", venue: "", starts_at: "", capacity: "" });
   const [eventStatus, setEventStatus] = useState("");
