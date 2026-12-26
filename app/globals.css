@@ -33,3 +33,7 @@ a{color:inherit;text-decoration:none}
 .organiser-form input,.organiser-form textarea{width:100%;background:#090a0d;border:1px solid #383a40;padding:12px;color:#fff;outline:none;font:12px var(--sans);resize:vertical}
 .organiser-form input:focus,.organiser-form textarea:focus{border-color:var(--red)}
 .organiser-form .primary-button{align-self:flex-start;margin-top:8px}
+
+.organiser-form select{width:100%;height:43px;background:#090a0d;border:1px solid #383a40;padding:0 12px;color:#fff;outline:none;font:12px var(--sans)}
+.organiser-form select:focus{border-color:var(--red)}
+.provider-approved{display:flex;align-items:center;gap:8px;color:#9ed1aa;font:9px var(--mono);letter-spacing:.8px;padding:12px 14px;background:#152019;border:1px solid #34523d;margin:8px 0}
