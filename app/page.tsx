@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Bell, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Compass,
   ExternalLink, Flame, Headphones, Heart, Instagram, MapPin, Menu,
-  Pause, Play, Plus, Search, ShieldCheck, Sparkles, Ticket, Users, X,
-  Zap, RotateCcw, Volume2, Mail, LogOut, UserRound, SlidersHorizontal
+  Plus, Search, ShieldCheck, Sparkles, Ticket, Users, X,
+  Zap, Volume2, Mail, LogOut, UserRound, SlidersHorizontal
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -73,10 +73,6 @@ function formatDate(value: string) {
 }
 
 export default function Home() {
-  const [intro, setIntro] = useState(true);
-  const [introPaused, setIntroPaused] = useState(false);
-  const [slow, setSlow] = useState(false);
-  const [introTime, setIntroTime] = useState(0);
   const [activeTab, setActiveTab] = useState("Discover");
   const [activeCategory, setActiveCategory] = useState("All events");
   const [search, setSearch] = useState("");
@@ -99,21 +95,6 @@ export default function Home() {
   const [eventStatus, setEventStatus] = useState("");
 
   const supabase = useMemo(() => getSupabase(), []);
-
-  useEffect(() => {
-    if (!intro || introPaused) return;
-    const timer = window.setInterval(() => {
-      setIntroTime((current) => {
-        const next = Math.min(4.8, current + 0.03 * (slow ? 0.5 : 1));
-        if (next >= 4.8) {
-          window.clearInterval(timer);
-          window.setTimeout(() => setIntro(false), 180);
-        }
-        return next;
-      });
-    }, 30);
-    return () => window.clearInterval(timer);
-  }, [intro, introPaused, slow]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -156,11 +137,6 @@ export default function Home() {
         .some((term) => event.category.toLowerCase().includes(term));
     return matchesSearch && matchesCategory;
   }), [events, search, activeCategory]);
-
-  const startApp = useCallback(() => {
-    setIntroTime(4.8);
-    setIntro(false);
-  }, []);
 
   async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -265,38 +241,6 @@ export default function Home() {
 
   return (
     <main className="app-shell">
-      {intro && (
-        <section className="cinema-intro" aria-label="VITORA cinematic opening">
-          <div className="cinema-bloom" style={{ opacity: Math.min(1,introTime/1.8), transform:`translateX(-50%) translateY(${Math.max(0,90-introTime*45)}px)` }} />
-          <div className="cinema-grain" />
-          <div className="cinema-bars cinema-bar-top" style={{ transform:`translateY(-${Math.min(106,introTime*85)}%)` }} />
-          <div className="cinema-bars cinema-bar-bottom" style={{ transform:`translateY(${Math.min(106,introTime*85)}%)` }} />
-          <div className="cinema-flare" style={{ opacity:introTime<.8?Math.max(0,1-Math.abs(introTime-.42)/.42):0, transform:`translate(-50%,-50%) scaleX(${introTime<.8?Math.min(1,introTime*2.7):.08})` }} />
-          <div className="cinema-status"><span>9:41</span><span className="dynamic-island" /><span>◖ ▰ ▴</span></div>
-          <div className="cinema-v-stage" style={{ opacity:introTime<.58?0:Math.min(1,(introTime-.58)/.22), transform:`translateY(${-34*Math.min(1,Math.max(0,(introTime-1.38)/.9))}px) scale(${introTime<.94?2.8-1.8*Math.min(1,Math.max(0,(introTime-.58)/.36)):introTime<2.28?1-.22*Math.min(1,(introTime-1.38)/.9):.78})`, filter:`blur(${introTime<.94?16*(1-Math.min(1,Math.max(0,(introTime-.58)/.36))):0}px)` }}>
-            <svg viewBox="0 0 120 120" className="cinema-v" aria-label="V symbol">
-              <defs><linearGradient id="vleft" x1="10" y1="8" x2="60" y2="112"><stop stopColor="#f8fafc"/><stop offset=".55" stopColor="#71717a"/><stop offset="1" stopColor="#09090b"/></linearGradient><linearGradient id="vright" x1="112" y1="12" x2="60" y2="114"><stop stopColor="#52525b"/><stop offset=".55" stopColor="#18181b"/><stop offset="1" stopColor="#050507"/></linearGradient><linearGradient id="vrim"><stop stopColor="#fda4af"/><stop offset=".5" stopColor="#e11d48"/><stop offset="1" stopColor="#881337"/></linearGradient></defs>
-              <polygon points="10,14 31,14 60,84 60,112" fill="url(#vleft)"/><polygon points="31,14 40,14 60,64 60,84" fill="#d4d4d8"/><polygon points="110,14 89,14 60,84 60,112" fill="url(#vright)"/><polygon points="89,14 80,14 60,64 60,84" fill="#27272a"/><line x1="110" y1="14" x2="60" y2="112" stroke="url(#vrim)" strokeWidth="1.8"/><line x1="89" y1="14" x2="60" y2="84" stroke="url(#vrim)" strokeWidth="1.2"/><line x1="60" y1="64" x2="60" y2="112" stroke="#fff" opacity=".55"/>
-            </svg>
-            <div className="cinema-sheen" style={{ opacity:introTime>1.15&&introTime<2.05?.9:0, transform:`translateX(${-120+Math.min(1,Math.max(0,(introTime-1.15)/.9))*250}%)` }} />
-          </div>
-          <div className="cinema-wordmark">
-            <div className="cinema-letters">{ "VITORA".split("").map((letter,index)=><span key={index} style={{opacity:Math.max(0,Math.min(1,(introTime-(2.2+index*.085))/.52)),transform:`translateY(${introTime>2.2+index*.085?Math.max(0,36-(introTime-(2.2+index*.085))*70):36}px)`}}>{letter}</span>) }</div>
-            <div className="cinema-underline" style={{opacity:Math.min(1,Math.max(0,(introTime-2.58)/.7)),transform:`scaleX(${Math.min(1,Math.max(0,(introTime-2.58)/.7))})`}} />
-            <p style={{opacity:Math.min(1,Math.max(0,(introTime-2.82)/.66))}}>VIT-AP EVENTS</p>
-          </div>
-          <div className="cinema-footer">
-            <div className="cinema-act"><span>{introTime<1.1?"ACT I: IGNITION":introTime<2.2?"ACT II: IMPACT":introTime<3.6?"ACT III: REVEAL":"ACT IV: PORTAL"}</span><span>{introTime.toFixed(1)}s / 4.8s</span></div>
-            <input className="cinema-scrubber" type="range" min="0" max="4.8" step=".01" value={introTime} onChange={(e)=>{setIntroPaused(true);setIntroTime(Number(e.target.value));}} aria-label="Intro timeline"/>
-            <div className="cinema-controls">
-              <button onClick={()=>{setIntroTime(0);setIntroPaused(false);}}>↺ Replay</button>
-              <button onClick={()=>setIntroPaused(!introPaused)}>{introPaused?"Play":"Pause"}</button>
-              <button className={slow?"selected":""} onClick={()=>setSlow(!slow)}>0.5× Slow-Mo</button>
-              <button onClick={startApp}>Skip intro ↗</button>
-            </div>
-          </div>
-        </section>
-      )}
       <div className="ambient ambient-a" /><div className="ambient ambient-b" />
       <header className="site-header">
         <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("Discover"); }}>
