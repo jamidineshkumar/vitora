@@ -17,7 +17,7 @@ type EventItem = {
   description: string;
   venue: string;
   starts_at: string;
-  cover_url?: string | null;
+  cover_image_url?: string | null;
   capacity?: number | null;
   registrations?: number;
   campus_id?: string | null;
@@ -89,7 +89,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [myPasses, setMyPasses] = useState<string[]>([]);
-  const [mobileMenu, setMobileMenu] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);\n  const [orgName, setOrgName] = useState("");\n  const [orgDescription, setOrgDescription] = useState("");\n  const [orgSubmitting, setOrgSubmitting] = useState(false);\n  const [orgStatus, setOrgStatus] = useState("");
 
   const supabase = useMemo(() => getSupabase(), []);
 
@@ -117,7 +117,7 @@ export default function Home() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserEmail(session?.user.email ?? null);
     });
-    supabase.from("events").select("id,title,category,description,venue,starts_at,cover_url,capacity,campus_id")
+    supabase.from("events").select("id,title,category,description,venue,starts_at,cover_image_url,capacity,campus_id")
       .eq("status", "approved").order("starts_at", { ascending: true }).then(({ data, error }) => {
         if (!alive || error || !data?.length) return;
         setEvents(data.map((event) => ({ ...event, registrations: 0 } as EventItem)));
@@ -183,6 +183,35 @@ export default function Home() {
     }
     setLoading(false);
     setSelectedEvent(null);
+  }
+
+  async function submitProviderApplication(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !userEmail) {
+      setAuthOpen(true);
+      setAuthMessage("Sign in before submitting an organiser application.");
+      return;
+    }
+    setOrgSubmitting(true);
+    setOrgStatus("");
+    const { data: userData } = await supabase.auth.getUser();
+    const { data: campus, error: campusError } = await supabase.from("campuses")
+      .select("id").eq("slug", "vit-ap").single();
+    if (campusError || !campus || !userData.user) {
+      setOrgStatus("We could not verify the VIT-AP campus. Please try again later.");
+      setOrgSubmitting(false);
+      return;
+    }
+    const { error } = await supabase.from("provider_applications").insert({
+      campus_id: campus.id,
+      applicant_id: userData.user.id,
+      organization_name: orgName.trim(),
+      contact_email: userEmail,
+      description: orgDescription.trim()
+    });
+    setOrgStatus(error ? error.message : "Application submitted. The VITORA campus team will review it.");
+    if (!error) { setOrgName(""); setOrgDescription(""); }
+    setOrgSubmitting(false);
   }
 
   async function signOut() {
@@ -335,7 +364,14 @@ export default function Home() {
           <div className="eyebrow"><span className="eyebrow-line" /> FOR THE PEOPLE WHO MAKE IT HAPPEN</div><h1>Bring your idea<br /><span>to life.</span></h1>
           <p className="workspace-lead">Create a space for your community. Apply to become an event organiser on VITORA.</p>
           <div className="organiser-steps"><div><span>01</span><strong>Apply</strong><p>Tell us about your club, team or organisation.</p></div><div><span>02</span><strong>Get verified</strong><p>Our campus team reviews your organiser application.</p></div><div><span>03</span><strong>Go live</strong><p>Publish events and manage registrations in one place.</p></div></div>
-          <div className="empty-panel organiser-apply"><ShieldCheck size={30} /><h3>Ready to host?</h3><p>Sign in to start your organiser application. Approval is required before publishing events.</p><button className="primary-button" onClick={() => setAuthOpen(true)}>Start organiser application <ArrowUpRight size={16} /></button></div>
+          <div className="empty-panel organiser-apply"><ShieldCheck size={30} /><h3>Organiser application</h3><p>Apply on behalf of your club, student community or organisation. Publishing access is enabled after campus approval.</p>
+          {!userEmail ? <button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in to apply <ArrowUpRight size={16} /></button> :
+          <form className="organiser-form" onSubmit={submitProviderApplication}>
+            <label htmlFor="org-name">CLUB / ORGANISATION NAME</label><input id="org-name" required maxLength={100} value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="e.g. Robotics Club" />
+            <label htmlFor="org-description">WHAT DOES YOUR ORGANISATION DO?</label><textarea id="org-description" required maxLength={1200} rows={4} value={orgDescription} onChange={(e) => setOrgDescription(e.target.value)} placeholder="Tell us about your team and the events you plan to host..." />
+            <button className="primary-button" disabled={orgSubmitting} type="submit">{orgSubmitting ? "Submitting..." : "Submit application"} <ArrowUpRight size={16} /></button>
+            {orgStatus && <div className="auth-message">{orgStatus}</div>}
+          </form>}</div>
         </section>
       )}
 
