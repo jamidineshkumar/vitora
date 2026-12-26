@@ -1,5 +1,7 @@
-import "../access.css";
 "use client";
+
+import "../access.css";
+
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
