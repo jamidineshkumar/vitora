@@ -79,3 +79,51 @@ a{color:inherit;text-decoration:none}
 .cinema-controls{display:flex;justify-content:space-between;gap:5px}.cinema-controls button{border:1px solid #ffffff12;background:#ffffff08;border-radius:30px;padding:8px 10px;color:#e4e4e7;font-size:10px;white-space:nowrap}.cinema-controls button.selected{background:#e11d482e;border-color:#e11d48;color:#fecdd3}
 @media(min-width:700px){.cinema-intro{background:radial-gradient(ellipse at 50% 55%,#181014 0%,#030305 58%)}.cinema-v-stage{width:190px;height:190px}.cinema-wordmark{top:calc(50% + 115px)}}
 @media(max-width:380px){.cinema-controls button{padding:7px 7px;font-size:9px}.cinema-footer{padding:10px}.hero-copy h1{font-size:34px}}
+
+
+/* VITORA visual direction — immersive campus discovery, warm editorial palette */
+:root{--bg:#0b1422;--panel:#111e30;--panel2:#18283b;--line:rgba(229,235,245,.11);--muted:#a1adbd;--text:#f7f5ef;--red:#f39a62;--orange:#ffbd7a}
+body{background:#0b1422}
+.app-shell{background:radial-gradient(ellipse at 80% 4%,rgba(231,143,91,.13),transparent 34%),linear-gradient(180deg,#0b1422,#0d1929 55%,#0a1422)}
+.ambient-a{background:#e98e5a}.ambient-b{background:#516f91}
+.site-header{background:rgba(11,20,34,.9);border-color:rgba(229,235,245,.1)}
+.brand-mark span,.nav-count,.nav-link.active:after,.eyebrow-line,.live-dot{color:#f4a36c;background-color:#f4a36c}
+.sign-in-button{background:#f5a36b;color:#182235;border-radius:999px}
+.primary-button{background:linear-gradient(135deg,#f6ae78,#e98b58);color:#172337;border-radius:999px;box-shadow:0 8px 24px rgba(233,139,88,.18)}
+.text-button,.featured-strip>button{color:#ffc18d}
+.featured-strip{border-color:rgba(244,163,108,.32);background:radial-gradient(circle at 90% 12%,rgba(244,163,108,.22),transparent 52%),linear-gradient(155deg,rgba(255,255,255,.075),rgba(10,20,34,.96))}
+.featured-strip>button{background:#f6ad78;color:#182235}
+.category{border-radius:999px}
+.category.active{background:#f2a16b;color:#142034;border-color:#f2a16b}
+.search-box{border-radius:999px;background:#111f31;border-color:rgba(255,255,255,.12)}
+.event-card{border:1px solid rgba(255,255,255,.09);border-radius:20px;background:#122035;box-shadow:0 14px 35px rgba(0,0,0,.2)}
+.event-art{display:flex!important;min-height:220px;height:220px;border:0;border-radius:0;background-size:cover;background-position:center;position:relative;overflow:hidden;text-align:left;color:white}
+.event-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,12,23,.05),rgba(5,12,23,.18) 45%,rgba(5,12,23,.72));pointer-events:none}
+.event-art>*{z-index:1}
+.art-orb,.art-lines{opacity:.15}
+.art-word{font-size:clamp(38px,10vw,56px);letter-spacing:-.06em;text-shadow:0 5px 25px #0008}
+.art-index,.art-bottom-label{color:#fff}
+.featured-tag{background:#f5a36b;color:#142034;border-radius:999px}
+.event-card-info{padding:15px 16px 14px}
+.event-title-button{font-size:17px}
+.event-card-info>p{color:#aeb9c8}
+.event-card-bottom{border-color:rgba(255,255,255,.1)}
+.event-card-bottom button{color:#ffc18d}
+.organiser-banner{border-radius:22px;background:linear-gradient(130deg,#1a2a3e,#111e30);border-color:rgba(244,163,108,.25)}
+.organiser-symbol{background:#f2a16b;color:#172337;border-radius:14px}
+.main-nav{background:rgba(17,30,48,.94);border-color:rgba(255,255,255,.13)}
+.nav-link.active{color:#ffc18d}
+.modal-backdrop{background:rgba(3,9,18,.82)}
+.event-modal,.auth-modal{background:#122035;border-color:rgba(255,255,255,.13);border-radius:24px;overflow:hidden}
+.modal-art{background:linear-gradient(145deg,#d68b60,#59445a 60%,#18263b)}
+.auth-modal input{border-radius:12px;background:#0c1727;border-color:rgba(255,255,255,.14)}
+.auth-message{border-radius:12px}
+@media(max-width:650px){
+ .app-shell{width:100%;border:0}
+ .event-art{display:flex!important;height:220px;min-height:220px}
+ .event-card-info{padding:13px 14px}
+ .hero-copy h1{font-size:40px}
+ .featured-strip{border-radius:22px}
+ .event-grid{gap:14px}
+ .event-card{border-radius:20px}
+}
