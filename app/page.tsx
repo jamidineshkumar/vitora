@@ -132,8 +132,14 @@ export default function Home() {
     const term = search.trim().toLowerCase();
     const matchesSearch = !term || [event.title, event.category, event.venue, event.description]
       .some((value) => value?.toLowerCase().includes(term));
+    const categoryTerms: Record<string, string[]> = {
+      Cultural: ["culture", "cultural", "festival"], Technology: ["tech", "technology", "hackathon"],
+      Music: ["music", "concert"], Dance: ["dance", "performance"], Sports: ["sport", "game"],
+      Workshop: ["workshop", "learning"]
+    };
     const matchesCategory = activeCategory === "All events" ||
-      event.category.toLowerCase().includes(activeCategory.toLowerCase());
+      (categoryTerms[activeCategory] ?? [activeCategory.toLowerCase()])
+        .some((term) => event.category.toLowerCase().includes(term));
     return matchesSearch && matchesCategory;
   }), [events, search, activeCategory]);
 
