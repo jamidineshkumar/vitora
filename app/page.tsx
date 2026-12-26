@@ -90,6 +90,9 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [myPasses, setMyPasses] = useState<string[]>([]);
   const [mobileMenu, setMobileMenu] = useState(false);\n  const [orgName, setOrgName] = useState("");\n  const [orgDescription, setOrgDescription] = useState("");\n  const [orgSubmitting, setOrgSubmitting] = useState(false);\n  const [orgStatus, setOrgStatus] = useState("");
+  const [approvedProvider, setApprovedProvider] = useState<{ id: string; campus_id: string } | null>(null);
+  const [eventDraft, setEventDraft] = useState({ title: "", category: "Cultural", description: "", venue: "", starts_at: "", capacity: "" });
+  const [eventStatus, setEventStatus] = useState("");
 
   const supabase = useMemo(() => getSupabase(), []);
 
@@ -127,6 +130,13 @@ export default function Home() {
       listener.subscription.unsubscribe();
     };
   }, [supabase]);
+
+  useEffect(() => {
+    if (!supabase || !userEmail) { setApprovedProvider(null); return; }
+    supabase.from("provider_applications").select("id,campus_id")
+      .eq("contact_email", userEmail).eq("status", "approved").maybeSingle()
+      .then(({ data }) => setApprovedProvider(data ?? null));
+  }, [supabase, userEmail]);
 
   const visibleEvents = useMemo(() => events.filter((event) => {
     const term = search.trim().toLowerCase();
@@ -218,6 +228,29 @@ export default function Home() {
     setOrgStatus(error ? error.message : "Application submitted. The VITORA campus team will review it.");
     if (!error) { setOrgName(""); setOrgDescription(""); }
     setOrgSubmitting(false);
+  }
+
+  async function submitEventDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !approvedProvider) return;
+    setLoading(true);
+    setEventStatus("");
+    const slug = eventDraft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString().slice(-6);
+    const { error } = await supabase.from("events").insert({
+      campus_id: approvedProvider.campus_id,
+      provider_application_id: approvedProvider.id,
+      title: eventDraft.title.trim(),
+      slug,
+      description: eventDraft.description.trim(),
+      category: eventDraft.category,
+      venue: eventDraft.venue.trim(),
+      starts_at: new Date(eventDraft.starts_at).toISOString(),
+      capacity: eventDraft.capacity ? Number(eventDraft.capacity) : null,
+      status: "pending"
+    });
+    setEventStatus(error ? error.message : "Event submitted for campus approval. It will appear in Discover once approved.");
+    if (!error) setEventDraft({ title: "", category: "Cultural", description: "", venue: "", starts_at: "", capacity: "" });
+    setLoading(false);
   }
 
   async function signOut() {
@@ -371,7 +404,17 @@ export default function Home() {
           <p className="workspace-lead">Create a space for your community. Apply to become an event organiser on VITORA.</p>
           <div className="organiser-steps"><div><span>01</span><strong>Apply</strong><p>Tell us about your club, team or organisation.</p></div><div><span>02</span><strong>Get verified</strong><p>Our campus team reviews your organiser application.</p></div><div><span>03</span><strong>Go live</strong><p>Publish events and manage registrations in one place.</p></div></div>
           <div className="empty-panel organiser-apply"><ShieldCheck size={30} /><h3>Organiser application</h3><p>Apply on behalf of your club, student community or organisation. Publishing access is enabled after campus approval.</p>
-          {!userEmail ? <button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in to apply <ArrowUpRight size={16} /></button> :
+          {approvedProvider ? <><div className="provider-approved"><Check size={15} /> ORGANISER VERIFIED — YOU CAN SUBMIT EVENTS</div>
+            <form className="organiser-form" onSubmit={submitEventDraft}>
+              <label htmlFor="event-title">EVENT TITLE</label><input id="event-title" required maxLength={120} value={eventDraft.title} onChange={(e) => setEventDraft({ ...eventDraft, title: e.target.value })} placeholder="Give your event a name" />
+              <label htmlFor="event-category">CATEGORY</label><select id="event-category" value={eventDraft.category} onChange={(e) => setEventDraft({ ...eventDraft, category: e.target.value })}><option>Cultural</option><option>Technology</option><option>Music</option><option>Dance</option><option>Sports</option><option>Workshop</option><option>Other</option></select>
+              <label htmlFor="event-description">DESCRIPTION</label><textarea id="event-description" required rows={4} maxLength={2000} value={eventDraft.description} onChange={(e) => setEventDraft({ ...eventDraft, description: e.target.value })} placeholder="What should students know about this event?" />
+              <label htmlFor="event-venue">VENUE</label><input id="event-venue" required value={eventDraft.venue} onChange={(e) => setEventDraft({ ...eventDraft, venue: e.target.value })} placeholder="Building / auditorium / ground" />
+              <label htmlFor="event-start">START DATE & TIME</label><input id="event-start" type="datetime-local" required value={eventDraft.starts_at} onChange={(e) => setEventDraft({ ...eventDraft, starts_at: e.target.value })} />
+              <label htmlFor="event-capacity">CAPACITY (OPTIONAL)</label><input id="event-capacity" type="number" min="1" value={eventDraft.capacity} onChange={(e) => setEventDraft({ ...eventDraft, capacity: e.target.value })} placeholder="Maximum attendees" />
+              <button className="primary-button" type="submit" disabled={loading}>{loading ? "Submitting..." : "Submit event for approval"} <ArrowUpRight size={16} /></button>
+              {eventStatus && <div className="auth-message">{eventStatus}</div>}
+            </form></> : !userEmail ? <button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in to apply <ArrowUpRight size={16} /></button> :
           <form className="organiser-form" onSubmit={submitProviderApplication}>
             <label htmlFor="org-name">CLUB / ORGANISATION NAME</label><input id="org-name" required maxLength={100} value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="e.g. Robotics Club" />
             <label htmlFor="org-description">WHAT DOES YOUR ORGANISATION DO?</label><textarea id="org-description" required maxLength={1200} rows={4} value={orgDescription} onChange={(e) => setOrgDescription(e.target.value)} placeholder="Tell us about your team and the events you plan to host..." />
