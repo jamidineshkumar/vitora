@@ -356,7 +356,7 @@ export default function Home() {
                 const date = dateParts(event.starts_at);
                 return (
                   <article className={event.featured ? "event-card featured-card" : "event-card"} key={event.id}>
-                    <button className={`event-art event-art-${index % 3}`} onClick={() => setSelectedEvent(event)} aria-label={`View ${event.title}`}>
+                    <button className={`event-art event-art-${index % 3}`} style={{ backgroundImage: `linear-gradient(180deg,rgba(9,14,25,.04),rgba(9,14,25,.72)), url(${event.cover_image_url || ["https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1100&q=85","https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1100&q=85","https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1100&q=85"][index % 3]})` }} onClick={() => setSelectedEvent(event)} aria-label={`View ${event.title}`}>
                       <span className="art-index">0{index + 1} / EVENT</span>
                       <span className="art-orb" /><span className="art-lines" />
                       <span className="art-word">{event.title.split(" ")[0]}</span>
