@@ -1,0 +1,19 @@
+
+.access-shell{min-height:100vh;display:grid;place-items:center;padding:32px 18px;background:radial-gradient(ellipse at 50% 0%,rgba(190,24,55,.2),transparent 55%),#09090b;color:#f4f4f5}
+.access-card{width:min(100%,520px);padding:clamp(26px,5vw,48px);border:1px solid rgba(255,255,255,.12);border-radius:26px;background:rgba(20,17,20,.88);box-shadow:0 30px 100px rgba(0,0,0,.4)}
+.access-back{display:inline-block;color:#fda4af;text-decoration:none;font-size:13px;margin-bottom:44px}
+.access-kicker{font-size:10px;letter-spacing:.2em;color:#fb7185;font-weight:700}
+.access-card h1{font-size:clamp(38px,8vw,58px);line-height:1.02;letter-spacing:-.05em;margin:14px 0}
+.access-card h1 span{color:#fb7185}
+.access-card p{color:#a1a1aa;line-height:1.7;margin:0 0 30px}
+.access-card form{display:grid;gap:12px}
+.access-card label{font-size:10px;letter-spacing:.14em;color:#d4d4d8;font-weight:700;margin-top:8px}
+.access-card input,.access-card textarea{width:100%;border:1px solid #3f3338;border-radius:12px;padding:14px;background:#0c0a0c;color:#fff;font:inherit;outline:none}
+.access-card input:focus,.access-card textarea:focus{border-color:#fb7185}
+.access-card form button{border:0;border-radius:12px;padding:15px;background:#e11d48;color:white;font-weight:700;font:inherit;cursor:pointer;margin-top:8px}
+.access-card form button:disabled{opacity:.55;cursor:wait}
+.access-message{margin-top:18px;padding:13px;border:1px solid rgba(251,113,133,.25);border-radius:12px;background:rgba(190,24,55,.1);color:#fecdd3;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.access-verified{color:#86efac;font-size:13px;padding:8px 0}
+.access-card small{display:block;color:#71717a;line-height:1.6;margin-top:22px}
+.access-links{display:flex;flex-wrap:wrap;gap:18px;margin-top:24px;padding-top:20px;border-top:1px solid #292326}
+.access-links a{color:#fda4af;text-decoration:none;font-size:13px}
