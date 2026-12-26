@@ -1,0 +1,363 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ArrowDownRight, ArrowRight, ArrowUpRight, Bell, CalendarDays, Check,
+  ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Compass,
+  ExternalLink, Flame, Headphones, Heart, Instagram, MapPin, Menu,
+  Pause, Play, Plus, Search, ShieldCheck, Sparkles, Ticket, Users, X,
+  Zap, RotateCcw, Volume2, Mail, LogOut, UserRound, SlidersHorizontal
+} from "lucide-react";
+import { getSupabase } from "@/lib/supabase";
+
+type EventItem = {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  venue: string;
+  starts_at: string;
+  cover_url?: string | null;
+  capacity?: number | null;
+  registrations?: number;
+  campus_id?: string | null;
+  featured?: boolean;
+};
+
+const demoEvents: EventItem[] = [
+  {
+    id: "demo-vitopia",
+    title: "VITOPIA ’27",
+    category: "CULTURE · FESTIVAL",
+    description: "Three days. One campus. A thousand stories waiting to happen. The flagship campus celebration is back.",
+    venue: "VIT-AP University · Main Grounds",
+    starts_at: "2027-02-12T09:00:00+05:30",
+    registrations: 1240,
+    featured: true
+  },
+  {
+    id: "demo-techspark",
+    title: "TechSpark Hackathon",
+    category: "TECH · HACKATHON",
+    description: "Build something that matters. A campus-wide sprint for makers, thinkers and problem solvers.",
+    venue: "Academic Block · Innovation Lab",
+    starts_at: "2027-01-24T10:00:00+05:30",
+    registrations: 186
+  },
+  {
+    id: "demo-kinetic",
+    title: "Kinetic Crew Night",
+    category: "DANCE · PERFORMANCE",
+    description: "A night of movement, music and unapologetic campus energy.",
+    venue: "VIT-AP Open Air Theatre",
+    starts_at: "2027-01-30T18:30:00+05:30",
+    registrations: 92
+  }
+];
+
+const categories = ["All events", "Cultural", "Technology", "Music", "Dance", "Sports", "Workshop"];
+
+function dateParts(value: string) {
+  const date = new Date(value);
+  return {
+    month: date.toLocaleDateString("en-IN", { month: "short" }).toUpperCase(),
+    day: date.toLocaleDateString("en-IN", { day: "2-digit" }),
+    full: date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })
+  };
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString("en-IN", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  });
+}
+
+export default function Home() {
+  const [intro, setIntro] = useState(true);
+  const [introPaused, setIntroPaused] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [introStep, setIntroStep] = useState(0);
+  const [activeTab, setActiveTab] = useState("Discover");
+  const [activeCategory, setActiveCategory] = useState("All events");
+  const [search, setSearch] = useState("");
+  const [events, setEvents] = useState<EventItem[]>(demoEvents);
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [myPasses, setMyPasses] = useState<string[]>([]);
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  const supabase = useMemo(() => getSupabase(), []);
+
+  useEffect(() => {
+    if (!intro || introPaused) return;
+    const delay = slow ? 2300 : 1450;
+    const timer = window.setTimeout(() => {
+      setIntroStep((current) => {
+        if (current >= 3) {
+          setIntro(false);
+          return 3;
+        }
+        return current + 1;
+      });
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [intro, introPaused, introStep, slow]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (alive) setUserEmail(data.session?.user.email ?? null);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user.email ?? null);
+    });
+    supabase.from("events").select("id,title,category,description,venue,starts_at,cover_url,capacity,campus_id")
+      .eq("status", "approved").order("starts_at", { ascending: true }).then(({ data, error }) => {
+        if (!alive || error || !data?.length) return;
+        setEvents(data.map((event) => ({ ...event, registrations: 0 } as EventItem)));
+      });
+    return () => {
+      alive = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [supabase]);
+
+  const visibleEvents = useMemo(() => events.filter((event) => {
+    const term = search.trim().toLowerCase();
+    const matchesSearch = !term || [event.title, event.category, event.venue, event.description]
+      .some((value) => value?.toLowerCase().includes(term));
+    const matchesCategory = activeCategory === "All events" ||
+      event.category.toLowerCase().includes(activeCategory.toLowerCase());
+    return matchesSearch && matchesCategory;
+  }), [events, search, activeCategory]);
+
+  const startApp = useCallback(() => {
+    setIntro(false);
+    setIntroStep(3);
+  }, []);
+
+  async function sendMagicLink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) {
+      setAuthMessage("Sign-in is not configured yet. Add the Supabase environment variables in Vercel.");
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin }
+    });
+    setAuthMessage(error ? error.message : "Magic link sent. Check your inbox to continue.");
+    setLoading(false);
+  }
+
+  async function reservePass(event: EventItem) {
+    if (!userEmail || !supabase) {
+      setSelectedEvent(null);
+      setAuthOpen(true);
+      setAuthMessage("Sign in with your student email to reserve a pass.");
+      return;
+    }
+    if (event.id.startsWith("demo-")) {
+      setNotice("This is a preview event. Live reservations will appear when the event is published.");
+      setSelectedEvent(null);
+      return;
+    }
+    setLoading(true);
+    const { data: profile } = await supabase.from("profiles").select("id,campus_id").single();
+    const { error } = await supabase.from("registrations").insert({
+      event_id: event.id,
+      user_id: (await supabase.auth.getUser()).data.user?.id,
+      campus_id: profile?.campus_id ?? event.campus_id
+    });
+    if (error) setNotice(error.message);
+    else {
+      setMyPasses((current) => [...current, event.id]);
+      setNotice("Your pass request has been recorded.");
+    }
+    setLoading(false);
+    setSelectedEvent(null);
+  }
+
+  async function signOut() {
+    await supabase?.auth.signOut();
+    setUserEmail(null);
+    setActiveTab("Discover");
+  }
+
+  return (
+    <main className="app-shell">
+      {intro && (
+        <section className={`intro-screen ${introPaused ? "is-paused" : ""}`} aria-label="VITORA opening sequence">
+          <div className="intro-grain" />
+          <div className="intro-orbit orbit-one" />
+          <div className="intro-orbit orbit-two" />
+          <div className="intro-topline"><span>VIT-AP UNIVERSITY</span><span>EST. 2027 · CAMPUS CULTURE</span></div>
+          <div className="intro-center">
+            <div className="intro-kicker"><span className="live-dot" /> YOUR CAMPUS. IN MOTION.</div>
+            <div className="intro-wordmark" aria-label="VITORA">
+              {"VITORA".split("").map((letter, index) => (
+                <span key={index} className={introStep >= 1 ? "letter revealed" : "letter"} style={{ transitionDelay: `${index * 100}ms` }}>{letter}</span>
+              ))}
+            </div>
+            <p className={introStep >= 2 ? "intro-tagline shown" : "intro-tagline"}>Find your people. Feel the moment.</p>
+            <div className={introStep >= 2 ? "intro-line grown" : "intro-line"} />
+            <p className={introStep >= 3 ? "intro-sub shown" : "intro-sub"}>DISCOVER · CONNECT · EXPERIENCE</p>
+          </div>
+          <div className="intro-bottom">
+            <div className="intro-progress"><span style={{ width: `${Math.min(100, introStep * 33.33)}%` }} /></div>
+            <span>ACT I: IGNITION</span>
+            <div className="intro-controls">
+              <button aria-label="Replay intro" onClick={() => { setIntroStep(0); setIntroPaused(false); }}><RotateCcw size={15} /></button>
+              <button aria-label={introPaused ? "Resume intro" : "Pause intro"} onClick={() => setIntroPaused(!introPaused)}>{introPaused ? <Play size={15} /> : <Pause size={15} />}</button>
+              <button className={slow ? "control-active" : ""} aria-label="Toggle slow motion" onClick={() => setSlow(!slow)}>0.5×</button>
+              <button className="skip-intro" onClick={startApp}>SKIP INTRO <ArrowRight size={14} /></button>
+            </div>
+          </div>
+          <button className="intro-enter" onClick={startApp}>ENTER VITORA <ArrowUpRight size={15} /></button>
+        </section>
+      )}
+
+      <div className="ambient ambient-a" /><div className="ambient ambient-b" />
+      <header className="site-header">
+        <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("Discover"); }}>
+          <span className="brand-mark">V<span>.</span></span><span className="brand-name">VITORA<small>CAMPUS, IN MOTION</small></span>
+        </a>
+        <nav className={mobileMenu ? "main-nav nav-open" : "main-nav"}>
+          {["Discover", "My passes", "For organisers"].map((tab) => (
+            <button key={tab} className={activeTab === tab ? "nav-link active" : "nav-link"} onClick={() => { setActiveTab(tab); setMobileMenu(false); }}>
+              {tab}{tab === "My passes" && myPasses.length > 0 && <span className="nav-count">{myPasses.length}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="header-actions">
+          <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice("You’re all caught up. New campus updates will appear here.")}><Bell size={17} /></button>
+          {userEmail ? <button className="profile-chip" onClick={signOut}><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><span className="profile-email">{userEmail.split("@")[0]}</span><LogOut size={14} /></button> : <button className="sign-in-button" onClick={() => setAuthOpen(true)}>Sign in <ArrowUpRight size={15} /></button>}
+          <button className="mobile-menu-button" aria-label="Toggle menu" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button>
+        </div>
+      </header>
+
+      {activeTab === "Discover" && (
+        <>
+          <section className="hero-section">
+            <div className="hero-copy">
+              <div className="eyebrow"><span className="eyebrow-line" /> THE CAMPUS EXPERIENCE PLATFORM</div>
+              <h1>There’s more<br />to <span>campus life.</span></h1>
+              <p className="hero-description">The events, the people, the moments you’ll talk about long after they happen. Find it all here.</p>
+              <div className="hero-actions">
+                <button className="primary-button" onClick={() => document.getElementById("events")?.scrollIntoView({ behavior: "smooth" })}>Explore events <ArrowUpRight size={16} /></button>
+                <button className="text-button" onClick={() => setAuthOpen(true)}>I’m an organiser <ArrowRight size={15} /></button>
+              </div>
+              <div className="hero-proof"><div className="avatar-stack"><i>V</i><i>✦</i><i>KC</i><i>+</i></div><span><strong>One campus.</strong> Countless experiences.</span></div>
+            </div>
+            <div className="hero-visual">
+              <div className="visual-glow" />
+              <div className="hero-ring ring-a" /><div className="hero-ring ring-b" />
+              <div className="hero-poster">
+                <div className="poster-top"><span>VITORA PRESENTS</span><span>NO. 001</span></div>
+                <div className="poster-art"><div className="poster-sun" /><div className="poster-shape shape-one" /><div className="poster-shape shape-two" /><div className="poster-shape shape-three" /><span className="poster-vertical">CAMPUS CULTURE / 2027</span></div>
+                <div className="poster-bottom"><div><small>THE BIGGEST CAMPUS FEST</small><strong>VITOPIA <em>’27</em></strong></div><span className="poster-arrow"><ArrowUpRight size={22} /></span></div>
+              </div>
+              <div className="floating-note note-top"><Sparkles size={14} /><span>Something is happening</span></div>
+              <div className="floating-note note-bottom"><span className="note-dot" /><span>Made for campus life</span></div>
+              <div className="visual-caption">FIG. 01 — A NEW CAMPUS CHAPTER</div>
+            </div>
+            <div className="hero-index"><span>01</span><span className="index-line" /><span>03</span></div>
+          </section>
+
+          <section className="featured-strip">
+            <div className="strip-label"><span className="live-dot" /> ON THE RADAR</div>
+            <div className="strip-content"><strong>VITOPIA ’27</strong><span>Three days of music, culture and memories.</span></div>
+            <button onClick={() => setSelectedEvent(events.find((event) => event.id === "demo-vitopia") ?? demoEvents[0])}>Explore the festival <ArrowUpRight size={15} /></button>
+          </section>
+
+          <section className="events-section" id="events">
+            <div className="section-heading">
+              <div><div className="eyebrow"><span className="eyebrow-line" /> WHAT’S HAPPENING</div><h2>Find your <span>next thing.</span></h2></div>
+              <p>Good things happen when you show up.<br />Here’s where to start.</p>
+            </div>
+            <div className="event-toolbar">
+              <div className="category-tabs">{categories.map((category) => <button key={category} onClick={() => setActiveCategory(category)} className={activeCategory === category ? "category active" : "category"}>{category}</button>)}</div>
+              <label className="search-box"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find an event..." /><SlidersHorizontal size={15} /></label>
+            </div>
+            <div className="event-grid">
+              {visibleEvents.map((event, index) => {
+                const date = dateParts(event.starts_at);
+                return (
+                  <article className={event.featured ? "event-card featured-card" : "event-card"} key={event.id}>
+                    <button className={`event-art event-art-${index % 3}`} onClick={() => setSelectedEvent(event)} aria-label={`View ${event.title}`}>
+                      <span className="art-index">0{index + 1} / EVENT</span>
+                      <span className="art-orb" /><span className="art-lines" />
+                      <span className="art-word">{event.title.split(" ")[0]}</span>
+                      <span className="art-bottom-label">{event.category}</span>
+                      {event.featured && <span className="featured-tag"><Flame size={12} /> FEATURED</span>}
+                    </button>
+                    <div className="event-card-info">
+                      <div className="event-meta"><span>{event.category}</span><span className="event-date">{date.month} <b>{date.day}</b></span></div>
+                      <button className="event-title-button" onClick={() => setSelectedEvent(event)}>{event.title}<ArrowUpRight size={17} /></button>
+                      <p>{event.venue}</p>
+                      <div className="event-card-bottom"><span><Users size={14} /> {event.registrations?.toLocaleString("en-IN") ?? "—"} interested</span><button onClick={() => setSelectedEvent(event)}>View event <ArrowRight size={14} /></button></div>
+                    </div>
+                  </article>
+                );
+              })}
+              {visibleEvents.length === 0 && <div className="empty-state"><Search size={25} /><strong>No events found</strong><span>Try another search or category.</span></div>}
+            </div>
+            <div className="events-footer"><span>SHOWING {visibleEvents.length} OF {events.length} EVENTS</span><button onClick={() => { setActiveCategory("All events"); setSearch(""); }}>Clear filters <X size={14} /></button></div>
+          </section>
+
+          <section className="organiser-banner">
+            <div className="organiser-symbol"><Zap size={26} /></div>
+            <div><span className="eyebrow">HAVE SOMETHING TO HOST?</span><h2>Make it a campus moment.</h2><p>Bring your club, community or idea to VITORA. We’ll help you get the right people in the room.</p></div>
+            <button className="primary-button" onClick={() => { setActiveTab("For organisers"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Host an event <ArrowUpRight size={16} /></button>
+          </section>
+        </>
+      )}
+
+      {activeTab === "My passes" && (
+        <section className="workspace-section">
+          <div className="eyebrow"><span className="eyebrow-line" /> YOUR VITORA</div><h1>All your <span>moments.</span></h1>
+          <p className="workspace-lead">Your event registrations and passes, together in one place.</p>
+          {!userEmail ? <div className="empty-panel"><Ticket size={30} /><h3>Your passes live here.</h3><p>Sign in with your student email to see your event registrations.</p><button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in to continue <ArrowRight size={15} /></button></div> :
+            myPasses.length === 0 ? <div className="empty-panel"><Ticket size={30} /><h3>No passes yet.</h3><p>Your next campus story is one event away.</p><button className="primary-button" onClick={() => setActiveTab("Discover")}>Discover events <ArrowRight size={15} /></button></div> :
+            <div className="pass-list">{events.filter((event) => myPasses.includes(event.id)).map((event) => <div className="pass-row" key={event.id}><div className="pass-date">{dateParts(event.starts_at).month}<b>{dateParts(event.starts_at).day}</b></div><div><strong>{event.title}</strong><span>{event.venue}</span></div><span className="pass-status"><Check size={14} /> REQUESTED</span></div>)}</div>}
+        </section>
+      )}
+
+      {activeTab === "For organisers" && (
+        <section className="workspace-section organiser-workspace">
+          <div className="eyebrow"><span className="eyebrow-line" /> FOR THE PEOPLE WHO MAKE IT HAPPEN</div><h1>Bring your idea<br /><span>to life.</span></h1>
+          <p className="workspace-lead">Create a space for your community. Apply to become an event organiser on VITORA.</p>
+          <div className="organiser-steps"><div><span>01</span><strong>Apply</strong><p>Tell us about your club, team or organisation.</p></div><div><span>02</span><strong>Get verified</strong><p>Our campus team reviews your organiser application.</p></div><div><span>03</span><strong>Go live</strong><p>Publish events and manage registrations in one place.</p></div></div>
+          <div className="empty-panel organiser-apply"><ShieldCheck size={30} /><h3>Ready to host?</h3><p>Sign in to start your organiser application. Approval is required before publishing events.</p><button className="primary-button" onClick={() => setAuthOpen(true)}>Start organiser application <ArrowUpRight size={16} /></button></div>
+        </section>
+      )}
+
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-mark">V<span>.</span></span><div><strong>VITORA</strong><small>CAMPUS, IN MOTION</small></div></div><span>BUILT FOR THE MOMENTS THAT MATTER.</span><div className="footer-links"><a href="#events">Discover</a><button onClick={() => setAuthOpen(true)}>Get in touch</button><a href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Instagram size={15} /></a></div><span className="copyright">© 2027 VITORA</span></footer>
+
+      {selectedEvent && (
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedEvent(null); }}>
+          <section className="event-modal">
+            <button className="modal-close" onClick={() => setSelectedEvent(null)} aria-label="Close"><X /></button>
+            <div className="modal-art"><span>VITORA EVENT / {selectedEvent.featured ? "FEATURED" : "CAMPUS"}</span><div className="modal-art-word">{selectedEvent.title.split(" ")[0]}</div><span className="modal-art-foot">MAKE THIS MOMENT YOURS</span></div>
+            <div className="modal-content"><span className="eyebrow">{selectedEvent.category}</span><h2>{selectedEvent.title}</h2><p>{selectedEvent.description}</p><div className="modal-details"><div><CalendarDays size={17} /><span>{formatDate(selectedEvent.starts_at)}</span></div><div><MapPin size={17} /><span>{selectedEvent.venue}</span></div><div><Users size={17} /><span>{selectedEvent.registrations?.toLocaleString("en-IN") ?? "—"} people interested</span></div></div><button className="primary-button modal-cta" disabled={loading} onClick={() => reservePass(selectedEvent)}>{loading ? "Please wait..." : "Reserve your pass"} <ArrowUpRight size={16} /></button><small className="modal-note">Pass availability and final event details are confirmed by the organiser.</small></div>
+          </section>
+        </div>
+      )}
+
+      {authOpen && (
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) { setAuthOpen(false); setAuthMessage(""); } }}>
+          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Enter your student email. We’ll send you a secure sign-in link.</p><form onSubmit={sendMagicLink}><label htmlFor="email">STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@university.edu" /><button className="primary-button" type="submit" disabled={loading}>{loading ? "Sending..." : "Send magic link"} <ArrowUpRight size={16} /></button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small></section>
+        </div>
+      )}
+
+      {notice && <div className="toast"><Check size={16} /><span>{notice}</span><button onClick={() => setNotice("")}><X size={15} /></button></div>}
+    </main>
+  );
+}
