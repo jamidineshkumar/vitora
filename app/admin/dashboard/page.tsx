@@ -1,0 +1,6 @@
+"use client";
+import "../../access.css";
+import {useEffect,useState} from "react";
+import {useRouter} from "next/navigation";
+import {getSupabase} from "@/lib/supabase";
+export default function AdminDashboard(){const [email,setEmail]=useState("");const [message,setMessage]=useState("Checking administrator access…");const router=useRouter();useEffect(()=>{const s=getSupabase();if(!s){setMessage("Authentication unavailable.");return;}s.auth.getUser().then(async({data})=>{if(data.user?.email?.toLowerCase()!=="jamidinesh77@gmail.com"||data.user?.app_metadata?.role!=="admin"){await s.auth.signOut();router.replace("/admin/login");return;}setEmail(data.user.email);setMessage("Administrator access verified.");});},[router]);async function logout(){await getSupabase()?.auth.signOut();router.replace("/admin/login");}return <main className="access-shell"><div className="access-card"><div className="access-kicker">VITORA CONTROL ROOM</div><h1>Admin <span>dashboard.</span></h1><p>{message}</p>{email&&<><div className="access-verified">{email}</div><p>Organiser accounts are provisioned by the administrator. Account creation requires a secure server-side provisioning action, which has not yet been configured.</p><button onClick={logout}>Sign out →</button></>}</div></main>;}
