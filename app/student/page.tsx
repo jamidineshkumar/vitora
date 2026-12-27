@@ -2,7 +2,8 @@
 
 import "../access.css";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 
@@ -14,6 +15,25 @@ export default function StudentAccess() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    let active = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      const user = data.user;
+      if (!active || !user) return;
+      if (user.app_metadata?.role === "admin") {
+        router.replace("/admin/dashboard");
+        return;
+      }
+      const { data: application } = await supabase.from("provider_applications")
+        .select("id").eq("applicant_id", user.id).eq("status", "approved").maybeSingle();
+      if (active && application) router.replace("/organizer/dashboard");
+    });
+    return () => { active = false; };
+  }, [router]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
