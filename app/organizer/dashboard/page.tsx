@@ -5,7 +5,7 @@ import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {getSupabase} from "@/lib/supabase";
 
-type EventRow={id:string;title:string;description:string;category:string;venue:string;starts_at:string;ends_at:string;capacity:number|null;status:string;created_at:string};
+type EventRow={id:string;title:string;description:string;category:string;venue:string;starts_at:string;ends_at:string;capacity:number|null;status:string;created_at:string;cover_image_url?:string|null};
 type Ticket={id:string;ticket_code:string;status:string;registered_at:string;checked_in_at:string|null;user_id:string;event_id:string;profile?:{full_name:string|null;email:string|null}|null};
 
 const panel:React.CSSProperties={background:"#111d2d",border:"1px solid #2a3a50",borderRadius:16,padding:20};
