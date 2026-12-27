@@ -1,7 +1,7 @@
 "use client";
 
 import "../access.css";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
@@ -16,6 +16,22 @@ export default function LoginPage() {
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const router=useRouter();
+
+  useEffect(() => {
+    const supabase=getSupabase();
+    if(!supabase) return;
+    let active=true;
+    supabase.auth.getUser().then(async ({data}) => {
+      if(!active||!data.user) return;
+      if(data.user.app_metadata?.role==="admin"){router.replace("/admin/dashboard");return;}
+      const {data:application}=await supabase.from("provider_applications").select("id").eq("applicant_id",data.user.id).eq("status","approved").maybeSingle();
+      if(!active)return;
+      if(application){router.replace("/organizer/dashboard");return;}
+      if(!data.user.user_metadata?.vitora_password_set){setEmail(data.user.email??"");setMode("set-password");}
+      else router.replace("/");
+    });
+    return ()=>{active=false;};
+  },[router]);
 
   async function routeByRole(user:any, supabase:any) {
     if (user.app_metadata?.role === "admin") { router.replace("/admin/dashboard"); return; }
