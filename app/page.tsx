@@ -311,7 +311,7 @@ export default function Home() {
           <span className="brand-mark">V<span>.</span></span><span className="brand-name">VITORA<small>CAMPUS, IN MOTION</small></span>
         </a>
         <nav className={mobileMenu ? "main-nav nav-open" : "main-nav"}>
-          {(accountRole === "admin" ? ["Discover"] : accountRole === "organiser" ? ["Discover"] : ["Discover", "My passes", "For organisers"]).map((tab) => (
+          {(accountRole === "admin" ? ["Discover"] : ["Discover", "My passes"]).map((tab) => (
             <button key={tab} className={activeTab === tab ? "nav-link active" : "nav-link"} onClick={() => { setActiveTab(tab); setMobileMenu(false); }}>
               {tab}{tab === "My passes" && myPasses.length > 0 && <span className="nav-count">{myPasses.length}</span>}
             </button>
@@ -333,7 +333,7 @@ export default function Home() {
               <p className="hero-description">The events, the people, the moments you’ll talk about long after they happen. Find it all here.</p>
               <div className="hero-actions">
                 <button className="primary-button" onClick={() => document.getElementById("events")?.scrollIntoView({ behavior: "smooth" })}>Explore events <ArrowUpRight size={16} /></button>
-                {accountRole === "admin" ? <button className="text-button" onClick={() => { window.location.href = "/admin/dashboard"; }}>Admin control room <ArrowRight size={15} /></button> : accountRole === "organiser" ? <button className="text-button" onClick={() => { window.location.href = "/organizer/dashboard"; }}>Organiser workspace <ArrowRight size={15} /></button> : <button className="text-button" onClick={() => setAuthOpen(true)}>I’m an organiser <ArrowRight size={15} /></button>}
+                {accountRole === "admin" && <button className="text-button" onClick={() => { window.location.href = "/admin/dashboard"; }}>Admin control room <ArrowRight size={15} /></button>}
               </div>
               <div className="hero-proof"><div className="avatar-stack"><i>V</i><i>✦</i><i>KC</i><i>+</i></div><span><strong>One campus.</strong> Countless experiences.</span></div>
             </div>
@@ -393,11 +393,7 @@ export default function Home() {
             <div className="events-footer"><span>SHOWING {visibleEvents.length} OF {events.length} EVENTS</span><button onClick={() => { setActiveCategory("All events"); setSearch(""); }}>Clear filters <X size={14} /></button></div>
           </section>
 
-          <section className="organiser-banner">
-            <div className="organiser-symbol"><Zap size={26} /></div>
-            <div><span className="eyebrow">HAVE SOMETHING TO HOST?</span><h2>Make it a campus moment.</h2><p>Bring your club, community or idea to VITORA. We’ll help you get the right people in the room.</p></div>
-            <button className="primary-button" onClick={() => { setActiveTab("For organisers"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Host an event <ArrowUpRight size={16} /></button>
-          </section>
+
         </>
       )}
 
@@ -411,31 +407,7 @@ export default function Home() {
         </section>
       )}
 
-      {accountRole !== "admin" && accountRole !== "organiser" && activeTab === "For organisers" && (
-        <section className="workspace-section organiser-workspace">
-          <div className="eyebrow"><span className="eyebrow-line" /> FOR THE PEOPLE WHO MAKE IT HAPPEN</div><h1>Bring your idea<br /><span>to life.</span></h1>
-          <p className="workspace-lead">Create a space for your community. Apply to become an event organiser on VITORA.</p>
-          <div className="organiser-steps"><div><span>01</span><strong>Apply</strong><p>Tell us about your club, team or organisation.</p></div><div><span>02</span><strong>Get verified</strong><p>Our campus team reviews your organiser application.</p></div><div><span>03</span><strong>Go live</strong><p>Publish events and manage registrations in one place.</p></div></div>
-          <div className="empty-panel organiser-apply"><ShieldCheck size={30} /><h3>Organiser application</h3><p>Apply on behalf of your club, student community or organisation. Publishing access is enabled after campus approval.</p>
-          {approvedProvider ? <><div className="provider-approved"><Check size={15} /> ORGANISER VERIFIED — YOU CAN SUBMIT EVENTS</div>
-            <form className="organiser-form" onSubmit={submitEventDraft}>
-              <label htmlFor="event-title">EVENT TITLE</label><input id="event-title" required maxLength={120} value={eventDraft.title} onChange={(e) => setEventDraft({ ...eventDraft, title: e.target.value })} placeholder="Give your event a name" />
-              <label htmlFor="event-category">CATEGORY</label><select id="event-category" value={eventDraft.category} onChange={(e) => setEventDraft({ ...eventDraft, category: e.target.value })}><option>Cultural</option><option>Technology</option><option>Music</option><option>Dance</option><option>Sports</option><option>Workshop</option><option>Other</option></select>
-              <label htmlFor="event-description">DESCRIPTION</label><textarea id="event-description" required rows={4} maxLength={2000} value={eventDraft.description} onChange={(e) => setEventDraft({ ...eventDraft, description: e.target.value })} placeholder="What should students know about this event?" />
-              <label htmlFor="event-venue">VENUE</label><input id="event-venue" required value={eventDraft.venue} onChange={(e) => setEventDraft({ ...eventDraft, venue: e.target.value })} placeholder="Building / auditorium / ground" />
-              <label htmlFor="event-start">START DATE & TIME</label><input id="event-start" type="datetime-local" required value={eventDraft.starts_at} onChange={(e) => setEventDraft({ ...eventDraft, starts_at: e.target.value })} />
-              <label htmlFor="event-capacity">CAPACITY (OPTIONAL)</label><input id="event-capacity" type="number" min="1" value={eventDraft.capacity} onChange={(e) => setEventDraft({ ...eventDraft, capacity: e.target.value })} placeholder="Maximum attendees" />
-              <button className="primary-button" type="submit" disabled={loading}>{loading ? "Submitting..." : "Submit event for approval"} <ArrowUpRight size={16} /></button>
-              {eventStatus && <div className="auth-message">{eventStatus}</div>}
-            </form></> : !userEmail ? <button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in to apply <ArrowUpRight size={16} /></button> :
-          <form className="organiser-form" onSubmit={submitProviderApplication}>
-            <label htmlFor="org-name">CLUB / ORGANISATION NAME</label><input id="org-name" required maxLength={100} value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="e.g. Robotics Club" />
-            <label htmlFor="org-description">WHAT DOES YOUR ORGANISATION DO?</label><textarea id="org-description" required maxLength={1200} rows={4} value={orgDescription} onChange={(e) => setOrgDescription(e.target.value)} placeholder="Tell us about your team and the events you plan to host..." />
-            <button className="primary-button" disabled={orgSubmitting} type="submit">{orgSubmitting ? "Submitting..." : "Submit application"} <ArrowUpRight size={16} /></button>
-            {orgStatus && <div className="auth-message">{orgStatus}</div>}
-          </form>}</div>
-        </section>
-      )}
+
 
       <footer className="site-footer"><div className="footer-brand"><span className="brand-mark">V<span>.</span></span><div><strong>VITORA</strong><small>CAMPUS, IN MOTION</small></div></div><span>BUILT FOR THE MOMENTS THAT MATTER.</span><div className="footer-links"><a href="#events">Discover</a><button onClick={() => setAuthOpen(true)}>Get in touch</button><a href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Instagram size={15} /></a><a href="/admin/login">Admin</a></div><span className="copyright">© 2027 VITORA</span></footer>
 
@@ -451,7 +423,7 @@ export default function Home() {
 
       {authOpen && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) { setAuthOpen(false); setAuthMessage(""); } }}>
-          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Verify your VIT-AP email once. After that, sign in with your email and password.</p><form onSubmit={sendMagicLink}><label htmlFor="email">VIT-AP STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@vitapstudent.ac.in" pattern="[A-Za-z0-9._%+-]+@vitapstudent\\.ac\\.in" autoComplete="email" />{!firstTime && <><label htmlFor="home-password">PASSWORD</label><input id="home-password" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your VITORA password" /></>}<button className="primary-button" type="submit" disabled={loading}>{loading ? "Please wait..." : firstTime ? "Send first-time verification" : "Sign in"} <ArrowUpRight size={16} /></button><button type="button" className="student-link-button" onClick={()=>{setFirstTime(!firstTime);setAuthMessage("");}}>{firstTime ? "Already verified? Sign in with password" : "First time on VITORA? Verify your email"}</button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small><div className="auth-route-links"><a href="/student">Student portal</a><a href="/organizer/register">Organiser registration</a><a href="/admin/login">Admin sign in</a></div></section>
+          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Verify your VIT-AP email once. After that, sign in with your email and password.</p><form onSubmit={sendMagicLink}><label htmlFor="email">VIT-AP STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@vitapstudent.ac.in" pattern="[A-Za-z0-9._%+-]+@vitapstudent\\.ac\\.in" autoComplete="email" />{!firstTime && <><label htmlFor="home-password">PASSWORD</label><input id="home-password" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your VITORA password" /></>}<button className="primary-button" type="submit" disabled={loading}>{loading ? "Please wait..." : firstTime ? "Send first-time verification" : "Sign in"} <ArrowUpRight size={16} /></button><button type="button" className="student-link-button" onClick={()=>{setFirstTime(!firstTime);setAuthMessage("");}}>{firstTime ? "Already verified? Sign in with password" : "First time on VITORA? Verify your email"}</button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small><div className="auth-route-links"><a href="/student">Student portal</a><a href="/admin/login">Admin sign in</a></div></section>
         </div>
       )}
 
