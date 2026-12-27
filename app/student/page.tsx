@@ -32,10 +32,10 @@ export default function StudentAccess() {
         router.replace("/admin/dashboard");
         return;
       }
-      if (!user.user_metadata?.vitora_password_set) { setEmail(user.email ?? ""); setSetupPassword(true); return; }
       const { data: application } = await supabase.from("provider_applications")
         .select("id").eq("applicant_id", user.id).eq("status", "approved").maybeSingle();
-      if (active && application) router.replace("/organizer/dashboard");
+      if (active && application) { router.replace("/organizer/dashboard"); return; }
+      if (!user.user_metadata?.vitora_password_set) { setEmail(user.email ?? ""); setSetupPassword(true); }
     });
     return () => { active = false; };
   }, [router]);
