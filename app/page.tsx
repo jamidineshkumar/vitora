@@ -84,6 +84,7 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [myPasses, setMyPasses] = useState<string[]>([]);
@@ -303,7 +304,7 @@ export default function Home() {
         </nav>
         <div className="header-actions">
           <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice("You’re all caught up. New campus updates will appear here.")}><Bell size={17} /></button>
-          {userEmail ? <button className="profile-chip" onClick={signOut}><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><span className="profile-email">{userEmail.split("@")[0]}</span><LogOut size={14} /></button> : <button className="sign-in-button" onClick={() => setAuthOpen(true)}>Sign in <ArrowUpRight size={15} /></button>}
+          {userEmail ? <div className="profile-area"><button className="profile-chip" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><span className="profile-email">{userEmail.split("@")[0]}</span><UserRound size={15}/><ChevronDown size={13}/></button>{profileOpen&&<div className="profile-menu"><div className="profile-menu-head"><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><div><strong>My account</strong><small>{userEmail}</small></div></div><button onClick={()=>{setActiveTab("My passes");setProfileOpen(false)}}><Ticket size={15}/> My passes</button><button onClick={()=>{setProfileOpen(false);signOut()}}><LogOut size={15}/> Sign out</button></div>}</div> : <button className="sign-in-button" onClick={() => setAuthOpen(true)}>Sign in / Register <ArrowUpRight size={15} /></button>}
           <button className="mobile-menu-button" aria-label="Toggle menu" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button>
         </div>
       </header>
@@ -421,7 +422,7 @@ export default function Home() {
         </section>
       )}
 
-      <footer className="site-footer"><div className="footer-brand"><span className="brand-mark">V<span>.</span></span><div><strong>VITORA</strong><small>CAMPUS, IN MOTION</small></div></div><span>BUILT FOR THE MOMENTS THAT MATTER.</span><div className="footer-links"><a href="#events">Discover</a><button onClick={() => setAuthOpen(true)}>Get in touch</button><a href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Instagram size={15} /></a></div><span className="copyright">© 2027 VITORA</span></footer>
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-mark">V<span>.</span></span><div><strong>VITORA</strong><small>CAMPUS, IN MOTION</small></div></div><span>BUILT FOR THE MOMENTS THAT MATTER.</span><div className="footer-links"><a href="#events">Discover</a><button onClick={() => setAuthOpen(true)}>Get in touch</button><a href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Instagram size={15} /></a><a href="/admin/login">Admin</a></div><span className="copyright">© 2027 VITORA</span></footer>
 
       {selectedEvent && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedEvent(null); }}>
