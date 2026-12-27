@@ -5,10 +5,10 @@ import {useCallback,useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {getSupabase} from "@/lib/supabase";
 
-type Tab="overview"|"events"|"organisers"|"registrations";
+type Tab="overview"|"events"|"organisers"|"registrations"|"announcements"|"audit";
 type EventRow={id:string;title:string;category:string;venue:string;starts_at:string;ends_at:string;capacity:number|null;status:string;created_at:string;provider_application_id:string|null};
 type Application={id:string;organization_name:string;contact_email:string;description:string;status:string;created_at:string;applicant_id:string};
-type Registration={id:string;ticket_code:string;status:string;registered_at:string;checked_in_at:string|null;event_id:string;user_id:string;event?:{title:string}|null;profile?:{full_name:string;email:string}|null};
+type Audit={id:number;actor_id:string|null;action:string;entity_type:string;entity_id:string|null;details:any;created_at:string};\ntype Announcement={id:string;event_id:string;title:string;body:string;published:boolean;created_at:string};\ntype Registration={id:string;ticket_code:string;status:string;registered_at:string;checked_in_at:string|null;event_id:string;user_id:string;event?:{title:string}|null;profile?:{full_name:string;email:string}|null};
 
 const panel:React.CSSProperties={background:"rgba(17,24,39,.82)",border:"1px solid rgba(255,255,255,.09)",borderRadius:18,padding:22};
 const input:React.CSSProperties={width:"100%",background:"#0b1422",border:"1px solid #344155",borderRadius:10,padding:"12px 13px",color:"#f7f3ec",outline:"none"};
@@ -20,7 +20,7 @@ export default function AdminDashboard(){
  const [tab,setTab]=useState<Tab>("overview");
  const [events,setEvents]=useState<EventRow[]>([]);
  const [applications,setApplications]=useState<Application[]>([]);
- const [registrations,setRegistrations]=useState<Registration[]>([]);
+ const [registrations,setRegistrations]=useState<Registration[]>([]);const [audit,setAudit]=useState<Audit[]>([]);const [announcements,setAnnouncements]=useState<Announcement[]>([]);const [announcementEvent,setAnnouncementEvent]=useState("");const [announcementTitle,setAnnouncementTitle]=useState("");const [announcementBody,setAnnouncementBody]=useState("");const [passCode,setPassCode]=useState("");
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("Checking administrator access…");
  const [loaded,setLoaded]=useState(false);
@@ -31,7 +31,7 @@ export default function AdminDashboard(){
  const load=useCallback(async()=>{
    const s=getSupabase();if(!s)return;
    setBusy(true);
-   const [ev,apps,regs]=await Promise.all([
+   const [ev,apps,regs,logs,news]=await Promise.all([
      s.from("events").select("id,title,category,venue,starts_at,ends_at,capacity,status,created_at,provider_application_id").order("created_at",{ascending:false}).limit(200),
      s.from("provider_applications").select("id,organization_name,contact_email,description,status,created_at,applicant_id").order("created_at",{ascending:false}).limit(200),
      s.from("registrations").select("id,ticket_code,status,registered_at,checked_in_at,event_id,user_id,events(title),profiles(full_name,email)").order("registered_at",{ascending:false}).limit(500)
@@ -39,7 +39,7 @@ export default function AdminDashboard(){
    if(ev.error||apps.error||regs.error){setMessage(ev.error?.message||apps.error?.message||regs.error?.message||"Could not load control-room data.");}
    setEvents((ev.data??[]) as EventRow[]);
    setApplications((apps.data??[]) as Application[]);
-   setRegistrations(((regs.data??[]) as any[]).map(x=>({...x,event:Array.isArray(x.events)?x.events[0]:x.events,profile:Array.isArray(x.profiles)?x.profiles[0]:x.profiles})));
+   setRegistrations(((regs.data??[]) as any[]).map(x=>({...x,event:Array.isArray(x.events)?x.events[0]:x.events,profile:Array.isArray(x.profiles)?x.profiles[0]:x.profiles})));\n   setAudit((logs.data??[]) as Audit[]);setAnnouncements((news.data??[]) as Announcement[]);
    setBusy(false);setLoaded(true);
  },[]);
 
@@ -99,10 +99,43 @@ export default function AdminDashboard(){
    if(error)setMessage(error.message);else setMessage("Attendee checked in.");
    await load();
  }
- const pending=applications.filter(a=>a.status==="pending").length;
+ async function checkInByCode(){
+   const code=passCode.trim().toUpperCase();if(!code){setMessage("Enter or scan a ticket code first.");return;}
+   const row=registrations.find(r=>r.ticket_code.toUpperCase()===code);
+   if(!row){setMessage("No matching pass found.");return;}
+   if(row.status!=="confirmed"){setMessage("This pass is already "+row.status+".");return;}
+   await checkIn(row.id);setPassCode("");
+ }
+ async function cancelPass(id:string){
+   if(!window.confirm("Cancel this registration and invalidate the pass?"))return;
+   const s=getSupabase();if(!s)return;setBusy(true);
+   const {error}=await s.from("registrations").update({status:"cancelled"}).eq("id",id);
+   setMessage(error?.message??"Pass cancelled.");await load();
+ }
+ async function saveAnnouncement(e:React.FormEvent<HTMLFormElement>){
+   e.preventDefault();const s=getSupabase();if(!s)return;
+   if(!announcementEvent||!announcementTitle.trim()||!announcementBody.trim()){setMessage("Choose an event and enter announcement details.");return;}
+   setBusy(true);const {data:user}=await s.auth.getUser();
+   const {error}=await s.from("event_announcements").insert({event_id:announcementEvent,author_id:user.user?.id,title:announcementTitle.trim(),body:announcementBody.trim(),published:true});
+   setMessage(error?.message??"Announcement published.");if(!error){setAnnouncementTitle("");setAnnouncementBody("");}await load();
+ }
+ async function toggleAnnouncement(a:Announcement){
+   const s=getSupabase();if(!s)return;const {error}=await s.from("event_announcements").update({published:!a.published,updated_at:new Date().toISOString()}).eq("id",a.id);
+   setMessage(error?.message??(a.published?"Announcement unpublished.":"Announcement published."));await load();
+ }
+ async function deleteAnnouncement(id:string){
+   if(!window.confirm("Delete this announcement?"))return;const s=getSupabase();if(!s)return;
+   const {error}=await s.from("event_announcements").delete().eq("id",id);setMessage(error?.message??"Announcement deleted.");await load();
+ }
+ function exportRegistrations(){
+   const rows=[["Ticket code","Student","Email","Event","Status","Registered at","Checked in at"],...registrations.map(r=>[r.ticket_code,r.profile?.full_name??"",r.profile?.email??"",r.event?.title??"",r.status,r.registered_at,r.checked_in_at??""])];
+   const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\\n");
+   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="vitora-registrations.csv";a.click();URL.revokeObjectURL(url);
+ }
+\n const pending=applications.filter(a=>a.status==="pending").length;
  const published=events.filter(e=>e.status==="approved").length;
  const checked=registrations.filter(r=>r.status==="checked_in").length;
- const tabs:[Tab,string][]=[["overview","Overview"],["events","Events"],["organisers","Organisers"],["registrations","Registrations & passes"]];
+ const tabs:[Tab,string][]=[["overview","Overview"],["events","Events"],["organisers","Organisers"],["registrations","Registrations & passes"],["announcements","Announcements"],["audit","Audit history"]];
  const date=(v:string)=>new Date(v).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});
  return <main style={{minHeight:"100vh",background:"radial-gradient(ellipse at 80% 0%,#33202b 0,transparent 32%),#080f1b",color:"#f6f2eb",padding:"28px clamp(16px,4vw,58px) 60px",fontFamily:"Arial,sans-serif"}}>
   <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,maxWidth:1400,margin:"0 auto 34px",flexWrap:"wrap"}}>
@@ -120,7 +153,9 @@ export default function AdminDashboard(){
     <div style={{overflowX:"auto",marginTop:18}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:760,textAlign:"left"}}><thead><tr>{["Event","Date / venue","Status","Actions"].map(x=><th key={x} style={{padding:12,color:"#9aa7b8",fontSize:11}}>{x}</th>)}</tr></thead><tbody>{events.filter(e=>(eventStatusFilter==="all"||e.status===eventStatusFilter)&&[e.title,e.category,e.venue].some(v=>v?.toLowerCase().includes(eventSearch.toLowerCase()))).map(e=><tr key={e.id} style={{borderTop:"1px solid #293649"}}><td style={{padding:12}}><strong>{e.title}</strong><div style={muted}>{e.category}</div></td><td style={{padding:12,...muted}}>{date(e.starts_at)}<br/>{e.venue}</td><td style={{padding:12}}>{e.status}</td><td style={{padding:12}}><div style={{display:"flex",gap:6,flexWrap:"wrap"}}><button style={{...button,background:"#26364b",color:"#fff"}} onClick={()=>{setEditingEvent(e);setTitle(e.title);setCategory(e.category);setVenue(e.venue);setDescription(e.description??"");setStarts(new Date(e.starts_at).toISOString().slice(0,16));setEnds(new Date(e.ends_at).toISOString().slice(0,16));setCapacity(String(e.capacity??100));setShowCreate(true);}}>Edit</button>{e.status!=="approved"&&<button style={button} onClick={()=>updateEvent(e.id,"approved")}>Publish</button>}{e.status!=="rejected"&&<button style={{...button,background:"#34445b",color:"#fff"}} onClick={()=>updateEvent(e.id,"rejected")}>Reject</button>}{e.status!=="cancelled"&&<button style={{...button,background:"#6b3940",color:"#fff"}} onClick={()=>updateEvent(e.id,"cancelled")}>Cancel</button>}<button style={{...button,background:"transparent",border:"1px solid #74444b",color:"#ffaaa5"}} onClick={()=>deleteEvent(e.id)}>Delete</button></div></td></tr>)}</tbody></table>{!events.length&&<p style={muted}>No events have been created yet.</p>}</div>
    </section>}
    {tab==="organisers"&&<section style={panel}><h2 style={{marginTop:0}}>Organiser management</h2><p style={muted}>Review organiser applications. Approval grants organiser workspace access to the applicant account.</p><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:720,textAlign:"left"}}><thead><tr>{["Organisation","Contact","Submitted","Status","Actions"].map(x=><th key={x} style={{padding:12,color:"#9aa7b8",fontSize:11}}>{x}</th>)}</tr></thead><tbody>{applications.map(a=><tr key={a.id} style={{borderTop:"1px solid #293649"}}><td style={{padding:12}}><strong>{a.organization_name}</strong><div style={muted}>{a.description}</div></td><td style={{padding:12,...muted}}>{a.contact_email}</td><td style={{padding:12,...muted}}>{date(a.created_at)}</td><td style={{padding:12}}>{a.status}</td><td style={{padding:12}}>{a.status==="pending"?<div style={{display:"flex",gap:7}}><button style={button} onClick={()=>updateApplication(a.id,"approved")}>Approve</button><button style={{...button,background:"#6b3940",color:"#fff"}} onClick={()=>updateApplication(a.id,"rejected")}>Reject</button></div>:<button style={{...button,background:"#34445b",color:"#fff"}} onClick={()=>updateApplication(a.id,a.status==="approved"?"rejected":"approved")}>{a.status==="approved"?"Revoke approval":"Approve"}</button>}</td></tr>)}</tbody></table>{!applications.length&&<p style={muted}>No organiser applications found.</p>}</div><p style={{...muted,marginTop:18}}>Note: approval controls portal access for an existing applicant. Secure creation of new organiser login credentials needs a server-side invitation service; no service-role credential is exposed in this dashboard.</p></section>}
-   {tab==="registrations"&&<section style={panel}><h2 style={{marginTop:0}}>Registrations & passes</h2><p style={muted}>View all issued ticket codes and record attendee check-in.</p><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:760,textAlign:"left"}}><thead><tr>{["Pass","Student","Event","Registered","Status","Action"].map(x=><th key={x} style={{padding:12,color:"#9aa7b8",fontSize:11}}>{x}</th>)}</tr></thead><tbody>{registrations.map(r=><tr key={r.id} style={{borderTop:"1px solid #293649"}}><td style={{padding:12,fontFamily:"monospace"}}>{r.ticket_code}</td><td style={{padding:12}}>{r.profile?.full_name||r.profile?.email||r.user_id}</td><td style={{padding:12}}>{r.event?.title||r.event_id}</td><td style={{padding:12,...muted}}>{date(r.registered_at)}</td><td style={{padding:12}}>{r.status}</td><td style={{padding:12}}>{r.status==="confirmed"&&<button style={button} onClick={()=>checkIn(r.id)}>Check in</button>}</td></tr>)}</tbody></table>{!registrations.length&&<p style={muted}>No registrations found.</p>}</div></section>}
+   {tab==="registrations"&&<section style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0}}>Registrations & passes</h2><p style={muted}>Validate ticket codes, cancel passes and export attendance records.</p></div><button style={button} onClick={exportRegistrations}>Export CSV</button></div><div style={{display:"flex",gap:8,margin:"14px 0"}}><input style={{...input,maxWidth:320}} placeholder="Enter ticket code to check in" value={passCode} onChange={e=>setPassCode(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void checkInByCode();}}/><button style={button} onClick={checkInByCode}>Validate & check in</button></div><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:760,textAlign:"left"}}><thead><tr>{["Pass","Student","Event","Registered","Status","Action"].map(x=><th key={x} style={{padding:12,color:"#9aa7b8",fontSize:11}}>{x}</th>)}</tr></thead><tbody>{registrations.map(r=><tr key={r.id} style={{borderTop:"1px solid #293649"}}><td style={{padding:12,fontFamily:"monospace"}}>{r.ticket_code}</td><td style={{padding:12}}>{r.profile?.full_name||r.profile?.email||r.user_id}</td><td style={{padding:12}}>{r.event?.title||r.event_id}</td><td style={{padding:12,...muted}}>{date(r.registered_at)}</td><td style={{padding:12}}>{r.status}</td><td style={{padding:12}}>{r.status==="confirmed"&&<div style={{display:"flex",gap:6}}><button style={button} onClick={()=>checkIn(r.id)}>Check in</button><button style={{...button,background:"#6b3940",color:"#fff"}} onClick={()=>cancelPass(r.id)}>Cancel</button></div>}</td></tr>)}</tbody></table>{!registrations.length&&<p style={muted}>No registrations found.</p>}</div></section>}
+   {tab==="announcements"&&<section style={panel}><h2 style={{marginTop:0}}>Event announcements</h2><p style={muted}>Publish updates associated with a specific event. Published notices are visible to visitors.</p><form onSubmit={saveAnnouncement} style={{display:"grid",gap:12,maxWidth:720,margin:"18px 0"}}><label style={muted}>Event<select required style={input} value={announcementEvent} onChange={e=>setAnnouncementEvent(e.target.value)}><option value="">Select event</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label><label style={muted}>Title<input required style={input} value={announcementTitle} onChange={e=>setAnnouncementTitle(e.target.value)}/></label><label style={muted}>Message<textarea required style={{...input,minHeight:100}} value={announcementBody} onChange={e=>setAnnouncementBody(e.target.value)}/></label><button style={{...button,justifySelf:"start"}} disabled={busy}>Publish announcement</button></form>{announcements.map(a=><div key={a.id} style={{borderTop:"1px solid #293649",padding:"14px 0"}}><strong>{a.title}</strong><p style={muted}>{a.body}</p><small style={muted}>{events.find(e=>e.id===a.event_id)?.title??"Event"} · {a.published?"Published":"Unpublished"}</small><div style={{display:"flex",gap:8,marginTop:8}}><button style={{...button,background:"#34445b",color:"#fff"}} onClick={()=>toggleAnnouncement(a)}>{a.published?"Unpublish":"Publish"}</button><button style={{...button,background:"#6b3940",color:"#fff"}} onClick={()=>deleteAnnouncement(a.id)}>Delete</button></div></div>)}</section>}
+   {tab==="audit"&&<section style={panel}><h2 style={{marginTop:0}}>Audit history</h2><p style={muted}>Recent changes to events and organiser applications.</p><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:700,textAlign:"left"}}><thead><tr>{["Time","Actor","Action","Record","Details"].map(x=><th key={x} style={{padding:11,color:"#9aa7b8",fontSize:11}}>{x}</th>)}</tr></thead><tbody>{audit.map(a=><tr key={a.id} style={{borderTop:"1px solid #293649"}}><td style={{padding:11,...muted}}>{date(a.created_at)}</td><td style={{padding:11,...muted}}>{a.actor_id??"System"}</td><td style={{padding:11}}>{a.action}</td><td style={{padding:11}}>{a.entity_type} · {a.entity_id}</td><td style={{padding:11,...muted}}>{a.details?.after?.title??a.details?.after?.organization_name??a.details?.before?.title??"—"}</td></tr>)}</tbody></table>{!audit.length&&<p style={muted}>No audit activity recorded yet.</p>}</div></section>}
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:22,...muted}}><span>{loaded?"Data loaded from VITORA database":"Loading control-room data…"}</span><button onClick={load} disabled={busy} style={{...button,background:"#263449",color:"#fff"}}>{busy?"Refreshing…":"↻ Refresh data"}</button></div>
   </div>
  </main>;
