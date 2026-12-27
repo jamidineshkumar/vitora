@@ -2,46 +2,97 @@
 
 import "../access.css";
 
-
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 
-const validStudentEmail = (value: string) => /^[a-z0-9._%+-]+@vitapstudent\.ac\.in$/.test(value.trim().toLowerCase());
+const validStudentEmail = (value: string) =>
+  /^[a-z0-9._%+-]+@vitapstudent\.ac\.in$/.test(value.trim().toLowerCase());
 
 export default function StudentAccess() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const address = email.trim().toLowerCase();
     if (!validStudentEmail(address)) {
-      setMessage("Only @vitapstudent.ac.in email addresses are allowed.");
+      setMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in.");
+      setSent(false);
       return;
     }
     const supabase = getSupabase();
-    if (!supabase) { setMessage("Sign-in is temporarily unavailable. Please try again later."); return; }
+    if (!supabase) {
+      setMessage("Student access is temporarily unavailable. Please try again shortly.");
+      setSent(false);
+      return;
+    }
     setBusy(true);
+    setMessage("");
     const { error } = await supabase.auth.signInWithOtp({
       email: address,
-      options: { emailRedirectTo: window.location.origin, shouldCreateUser: true }
+      options: { emailRedirectTo: window.location.origin + "/student", shouldCreateUser: true }
     });
-    setMessage(error ? error.message : "Verification link sent. Open the email in your VIT-AP student inbox to finish signing in.");
+    setSent(!error);
+    setMessage(error ? error.message : "Your secure sign-in link is on its way. Check your VIT-AP inbox.");
     setBusy(false);
   }
 
-  return <main className="access-shell"><div className="access-card">
-    <Link href="/" className="access-back">← VITORA</Link>
-    <div className="access-kicker">VIT-AP CAMPUS ACCESS</div><h1>Student <span>portal.</span></h1>
-    <p>New here? Enter your student email to create your account. Already registered? The same secure link signs you in.</p>
-    <form onSubmit={submit}><label htmlFor="student-email">VIT-AP STUDENT EMAIL</label>
-      <input id="student-email" type="email" autoComplete="email" required placeholder="you@vitapstudent.ac.in" value={email} onChange={e=>setEmail(e.target.value)} />
-      <button disabled={busy}>{busy ? "Sending verification…" : "Continue with email →"}</button>
-    </form>
-    {message && <div className="access-message" role="status">{message}</div>}
-    <small>Only verified @vitapstudent.ac.in accounts can access student features.</small>
-    <div className="access-links"><Link href="/organizer/register">Register as an organiser</Link><Link href="/admin/login">Admin sign in</Link></div>
-  </div></main>;
+  return (
+    <main className="access-shell student-cinematic">
+      <div className="student-scene" aria-hidden="true">
+        <div className="student-aura student-aura-one" />
+        <div className="student-aura student-aura-two" />
+        <div className="student-orbit student-orbit-one" />
+        <div className="student-orbit student-orbit-two" />
+        <div className="student-lightbeam" />
+        <div className="student-grain" />
+      </div>
+
+      <section className="student-login-card">
+        <Link href="/" className="student-brand" aria-label="Back to VITORA home">
+          <span className="student-brand-mark">V<span>.</span></span>
+          <span>VITORA</span>
+        </Link>
+
+        <div className="student-eyebrow"><i /> VIT-AP STUDENT ACCESS</div>
+        <h1>Your campus.<br /><span>Your moments.</span></h1>
+        <p className="student-intro">Sign in or create your account with your official student email.</p>
+
+        <form className="student-form" onSubmit={submit}>
+          <label htmlFor="student-email">STUDENT EMAIL</label>
+          <div className="student-input-wrap">
+            <span className="student-mail-icon" aria-hidden="true">✉</span>
+            <input
+              id="student-email"
+              type="email"
+              autoComplete="email"
+              required
+              pattern="[A-Za-z0-9._%+-]+@vitapstudent\\.ac\\.in"
+              title="Use your @vitapstudent.ac.in email address"
+              placeholder="you@vitapstudent.ac.in"
+              value={email}
+              onChange={e => { setEmail(e.target.value); setMessage(""); setSent(false); }}
+            />
+          </div>
+          <button className="student-submit" type="submit" disabled={busy}>
+            <span>{busy ? "Sending secure link…" : "Continue with email"}</span>
+            <span className="student-submit-arrow" aria-hidden="true">↗</span>
+          </button>
+        </form>
+
+        {message && <div className={sent ? "student-feedback student-feedback-success" : "student-feedback"} role="status">{sent && <span aria-hidden="true">✓ </span>}{message}</div>}
+
+        <div className="student-trust"><span className="student-lock" aria-hidden="true">◇</span><span>Access is limited to verified <b>@vitapstudent.ac.in</b> accounts.</span></div>
+
+        <nav className="student-portal-links" aria-label="Other VITORA portals">
+          <Link href="/organizer/register">Organiser access <span>↗</span></Link>
+          <Link href="/admin/login">Admin <span>↗</span></Link>
+        </nav>
+      </section>
+      <div className="student-scene-caption" aria-hidden="true">VITORA <span>—</span> CAMPUS, IN MOTION</div>
+    </main>
+  );
 }
