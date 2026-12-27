@@ -183,7 +183,7 @@ export default function Home() {
       const preflight = await fetch("/api/email-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentEmail }) });
       const check = await preflight.json();
       if (!preflight.ok || !check.valid) { setAuthMessage(check.message || "This email could not be validated."); setLoading(false); return; }
-      const { error } = await supabase.auth.signInWithOtp({ email: studentEmail, options: { emailRedirectTo: "https://vitora-vitap.vercel.app/student", shouldCreateUser: true } });
+      const { error } = await supabase.auth.signInWithOtp({ email: studentEmail, options: { emailRedirectTo: "https://vitora-vitap.vercel.app/auth/callback", shouldCreateUser: true } });
       setAuthMessage(error ? error.message : `First-time verification email sent to ${studentEmail}. Verify your email, then create your VITORA password on the Student portal.`);
       setLoading(false); return;
     }
