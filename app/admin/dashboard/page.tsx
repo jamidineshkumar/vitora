@@ -8,8 +8,10 @@ import {getSupabase} from "@/lib/supabase";
 type Tab="overview"|"events"|"organisers"|"registrations"|"announcements"|"support"|"audit";
 type EventRow={id:string;title:string;description:string;category:string;venue:string;starts_at:string;ends_at:string;capacity:number|null;status:string;created_at:string;provider_application_id:string|null};
 type Application={id:string;organization_name:string;contact_email:string;description:string;status:string;created_at:string;applicant_id:string};
-type Audit={id:number;actor_id:string|null;action:string;entity_type:string;entity_id:string|null;details:any;created_at:string};\ntype Announcement={id:string;event_id:string;title:string;body:string;published:boolean;created_at:string};
-type SupportTicket={id:string;requester_name:string;requester_email:string;category:string;subject:string;message:string;status:string;admin_reply:string|null;created_at:string};\ntype Registration={id:string;ticket_code:string;status:string;registered_at:string;checked_in_at:string|null;event_id:string;user_id:string;event?:{title:string}|null;profile?:{full_name:string;email:string}|null};
+type Audit={id:number;actor_id:string|null;action:string;entity_type:string;entity_id:string|null;details:any;created_at:string};
+type Announcement={id:string;event_id:string;title:string;body:string;published:boolean;created_at:string};
+type SupportTicket={id:string;requester_name:string;requester_email:string;category:string;subject:string;message:string;status:string;admin_reply:string|null;created_at:string};
+type Registration={id:string;ticket_code:string;status:string;registered_at:string;checked_in_at:string|null;event_id:string;user_id:string;event?:{title:string}|null;profile?:{full_name:string;email:string}|null};
 
 const panel:React.CSSProperties={background:"rgba(17,24,39,.82)",border:"1px solid rgba(255,255,255,.09)",borderRadius:18,padding:22};
 const input:React.CSSProperties={width:"100%",background:"#0b1422",border:"1px solid #344155",borderRadius:10,padding:"12px 13px",color:"#f7f3ec",outline:"none"};
@@ -32,12 +34,13 @@ export default function AdminDashboard(){
  const load=useCallback(async()=>{
    const s=getSupabase();if(!s)return;
    setBusy(true);
-   const [ev,apps,regs,logs,news]=await Promise.all([
+   const [ev,apps,regs,logs,news,ticketRows]=await Promise.all([
      s.from("events").select("id,title,description,category,venue,starts_at,ends_at,capacity,status,created_at,provider_application_id").order("created_at",{ascending:false}).limit(200),
      s.from("provider_applications").select("id,organization_name,contact_email,description,status,created_at,applicant_id").order("created_at",{ascending:false}).limit(200),
      s.from("registrations").select("id,ticket_code,status,registered_at,checked_in_at,event_id,user_id,events(title),profiles(full_name,email)").order("registered_at",{ascending:false}).limit(500),
      s.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,details,created_at").order("created_at",{ascending:false}).limit(200),
      s.from("event_announcements").select("id,event_id,title,body,published,created_at").order("created_at",{ascending:false}).limit(200),
+     s.from("support_tickets").select("id,requester_name,requester_email,category,subject,message,status,admin_reply,created_at").order("created_at",{ascending:false}).limit(300),
      s.from("support_tickets").select("id,requester_name,requester_email,category,subject,message,status,admin_reply,created_at").order("created_at",{ascending:false}).limit(300)
    ]);
    if(ev.error||apps.error||regs.error){setMessage(ev.error?.message||apps.error?.message||regs.error?.message||"Could not load control-room data.");}
@@ -141,7 +144,8 @@ export default function AdminDashboard(){
 ");
    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="vitora-registrations.csv";a.click();URL.revokeObjectURL(url);
  }
-\n const pending=applications.filter(a=>a.status==="pending").length;
+
+ const pending=applications.filter(a=>a.status==="pending").length;
  const published=events.filter(e=>e.status==="approved").length;
  const checked=registrations.filter(r=>r.status==="checked_in").length;
  const tabs:[Tab,string][]=[["overview","Overview"],["events","Events"],["organisers","Organisers"],["registrations","Registrations & passes"],["announcements","Announcements"],["support","Help desk"],["audit","Audit history"]];
