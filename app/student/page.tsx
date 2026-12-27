@@ -43,7 +43,7 @@ export default function StudentAccess() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const address = email.trim().toLowerCase();
-    if (!validStudentEmail(address)) { setMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in."); return; }
+    if (firstTime && !validStudentEmail(address)) { setMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in for first-time verification."); return; }
     const supabase = getSupabase();
     if (!supabase) { setMessage("Student access is temporarily unavailable. Please try again shortly."); return; }
     setBusy(true); setMessage("");
