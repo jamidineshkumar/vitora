@@ -176,7 +176,7 @@ export default function Home() {
   async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const studentEmail = email.trim().toLowerCase();
-    if (!/^[a-z0-9._%+-]+@vitapstudent\\.ac\\.in$/.test(studentEmail)) { setAuthMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in."); return; }
+    if (firstTime && !/^[a-z0-9._%+-]+@vitapstudent\\.ac\\.in$/.test(studentEmail)) { setAuthMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in for first-time verification."); return; }
     if (!supabase) { setAuthMessage("Sign-in is temporarily unavailable. Please try again later."); return; }
     setLoading(true); setAuthMessage("");
     if (firstTime) {
