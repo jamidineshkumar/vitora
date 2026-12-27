@@ -129,7 +129,8 @@ export default function AdminDashboard(){
  }
  function exportRegistrations(){
    const rows=[["Ticket code","Student","Email","Event","Status","Registered at","Checked in at"],...registrations.map(r=>[r.ticket_code,r.profile?.full_name??"",r.profile?.email??"",r.event?.title??"",r.status,r.registered_at,r.checked_in_at??""])];
-   const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\\n");
+   const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("
+");
    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="vitora-registrations.csv";a.click();URL.revokeObjectURL(url);
  }
 \n const pending=applications.filter(a=>a.status==="pending").length;
