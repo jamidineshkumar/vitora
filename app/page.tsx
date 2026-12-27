@@ -422,8 +422,16 @@ export default function Home() {
       )}
 
       {authOpen && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) { setAuthOpen(false); setAuthMessage(""); } }}>
-          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Verify your VIT-AP email once. After that, sign in with your email and password.</p><form onSubmit={sendMagicLink}><label htmlFor="email">VIT-AP STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@vitapstudent.ac.in" pattern="[A-Za-z0-9._%+-]+@vitapstudent\\.ac\\.in" autoComplete="email" />{!firstTime && <><label htmlFor="home-password">PASSWORD</label><input id="home-password" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your VITORA password" /></>}<button className="primary-button" type="submit" disabled={loading}>{loading ? "Please wait..." : firstTime ? "Send first-time verification" : "Sign in"} <ArrowUpRight size={16} /></button><button type="button" className="student-link-button" onClick={()=>{setFirstTime(!firstTime);setAuthMessage("");}}>{firstTime ? "Already verified? Sign in with password" : "First time on VITORA? Verify your email"}</button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small><div className="auth-route-links"><a href="/student">Student portal</a><a href="/admin/login">Admin sign in</a></div></section>
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setAuthOpen(false); }}>
+          <section className="auth-modal">
+            <button className="modal-close" onClick={() => setAuthOpen(false)} aria-label="Close"><X /></button>
+            <div className="auth-mark">V<span>.</span></div>
+            <span className="eyebrow">WELCOME TO YOUR CAMPUS</span>
+            <h2>Good to have<br /><span>you here.</span></h2>
+            <p>One secure sign-in page for every VITORA account. You’ll be taken to the correct portal automatically.</p>
+            <a className="primary-button" href="/login">Continue to sign in <ArrowUpRight size={16} /></a>
+            <small>New student? You can create an account and verify your VIT-AP email on the same page. Admin and organiser accounts are issued by VITORA.</small>
+          </section>
         </div>
       )}
 
