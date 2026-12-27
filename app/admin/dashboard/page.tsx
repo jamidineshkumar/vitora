@@ -6,7 +6,7 @@ import {useRouter} from "next/navigation";
 import {getSupabase} from "@/lib/supabase";
 
 type Tab="overview"|"events"|"organisers"|"registrations"|"announcements"|"audit";
-type EventRow={id:string;title:string;category:string;venue:string;starts_at:string;ends_at:string;capacity:number|null;status:string;created_at:string;provider_application_id:string|null};
+type EventRow={id:string;title:string;description:string;category:string;venue:string;starts_at:string;ends_at:string;capacity:number|null;status:string;created_at:string;provider_application_id:string|null};
 type Application={id:string;organization_name:string;contact_email:string;description:string;status:string;created_at:string;applicant_id:string};
 type Audit={id:number;actor_id:string|null;action:string;entity_type:string;entity_id:string|null;details:any;created_at:string};\ntype Announcement={id:string;event_id:string;title:string;body:string;published:boolean;created_at:string};\ntype Registration={id:string;ticket_code:string;status:string;registered_at:string;checked_in_at:string|null;event_id:string;user_id:string;event?:{title:string}|null;profile?:{full_name:string;email:string}|null};
 
@@ -32,7 +32,7 @@ export default function AdminDashboard(){
    const s=getSupabase();if(!s)return;
    setBusy(true);
    const [ev,apps,regs,logs,news]=await Promise.all([
-     s.from("events").select("id,title,category,venue,starts_at,ends_at,capacity,status,created_at,provider_application_id").order("created_at",{ascending:false}).limit(200),
+     s.from("events").select("id,title,description,category,venue,starts_at,ends_at,capacity,status,created_at,provider_application_id").order("created_at",{ascending:false}).limit(200),
      s.from("provider_applications").select("id,organization_name,contact_email,description,status,created_at,applicant_id").order("created_at",{ascending:false}).limit(200),
      s.from("registrations").select("id,ticket_code,status,registered_at,checked_in_at,event_id,user_id,events(title),profiles(full_name,email)").order("registered_at",{ascending:false}).limit(500)
    ]);
