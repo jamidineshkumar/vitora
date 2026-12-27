@@ -150,3 +150,7 @@
 @keyframes portal-text-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes portal-field-shine{from{left:-70%}to{left:140%}}
 @media(prefers-reduced-motion:reduce){.portal-scene:before,.portal-scene:after,.portal-card,.portal-eyebrow,.portal-card h1,.portal-intro,.portal-form,.portal-trust,.portal-footer{animation:none!important}.portal-field:after,.portal-submit:before{display:none}}
+
+.portal-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;margin:0 0 20px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(0,0,0,.22)}
+.portal-mode-switch button{padding:12px 10px;border:0;border-radius:9px;background:transparent;color:#92909a;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:all .22s}
+.portal-mode-switch button.active{background:linear-gradient(110deg,rgba(225,29,72,.25),rgba(190,24,55,.12));color:#fff;box-shadow:inset 0 0 0 1px rgba(251,113,133,.25),0 5px 18px rgba(190,24,55,.12)}
