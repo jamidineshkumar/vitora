@@ -43,7 +43,7 @@ export default function StudentAccess() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const address = email.trim().toLowerCase();
-    if (firstTime && !validStudentEmail(address)) { setMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in for first-time verification."); return; }
+    if (!validStudentEmail(address)) { setMessage("This is the student portal. Use your @vitapstudent.ac.in email. Administrators must use the Admin portal."); return; }
     const supabase = getSupabase();
     if (!supabase) { setMessage("Student access is temporarily unavailable. Please try again shortly."); return; }
     setBusy(true); setMessage("");
@@ -58,7 +58,7 @@ export default function StudentAccess() {
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email: address, password });
     if (error || !data.user) { setMessage("Sign-in failed. Check your email and password. First-time users must verify their email first."); setBusy(false); return; }
-    if (data.user.app_metadata?.role === "admin") { router.replace("/admin/dashboard"); return; }
+    if (data.user.app_metadata?.role === "admin") { await supabase.auth.signOut(); setMessage("This is the student portal. Please sign in through the Admin portal."); setBusy(false); return; }
     const { data: application } = await supabase.from("provider_applications").select("id").eq("applicant_id", data.user.id).eq("status", "approved").maybeSingle();
     if (application) { router.replace("/organizer/dashboard"); return; }
     if (!data.user.user_metadata?.vitora_password_set) { setSetupPassword(true); setBusy(false); return; }
