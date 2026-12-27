@@ -176,7 +176,7 @@ export default function Home() {
   async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const studentEmail = email.trim().toLowerCase();
-    if (firstTime && !/^[a-z0-9._%+-]+@vitapstudent\\.ac\\.in$/.test(studentEmail)) { setAuthMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in for first-time verification."); return; }
+    if (!/^[a-z0-9._%+-]+@vitapstudent\\.ac\\.in$/.test(studentEmail)) { setAuthMessage("This is the student sign-in page. Use your @vitapstudent.ac.in email. Administrators must sign in through the Admin portal."); return; }
     if (!supabase) { setAuthMessage("Sign-in is temporarily unavailable. Please try again later."); return; }
     setLoading(true); setAuthMessage("");
     if (firstTime) {
@@ -189,7 +189,7 @@ export default function Home() {
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email: studentEmail, password });
     if (error || !data.user) { setAuthMessage("Sign-in failed. Check your email and password. First-time users must verify their email first."); setLoading(false); return; }
-    if (data.user.app_metadata?.role === "admin") { window.location.href = "/admin/dashboard"; return; }
+    if (data.user.app_metadata?.role === "admin") { await supabase.auth.signOut(); setAuthMessage("This is the student sign-in page. Please use the Admin portal."); setLoading(false); return; }
     const { data: application } = await supabase.from("provider_applications").select("id").eq("applicant_id", data.user.id).eq("status", "approved").maybeSingle();
     if (application) { window.location.href = "/organizer/dashboard"; return; }
     if (!data.user.user_metadata?.vitora_password_set) { window.location.href = "/student"; return; }
