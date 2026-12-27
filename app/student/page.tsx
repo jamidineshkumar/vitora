@@ -23,14 +23,28 @@ export default function StudentAccess() {
       setSent(false);
       return;
     }
+    setBusy(true);
+    setMessage("Checking the email domain…");
+    const preflight = await fetch("/api/email-check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: address })
+    });
+    const check = await preflight.json();
+    if (!preflight.ok || !check.valid) {
+      setMessage(check.message || "This email could not be validated. No OTP was sent.");
+      setSent(false);
+      setBusy(false);
+      return;
+    }
     const supabase = getSupabase();
     if (!supabase) {
       setMessage("Student access is temporarily unavailable. Please try again shortly.");
       setSent(false);
+      setBusy(false);
       return;
     }
-    setBusy(true);
-    setMessage("");
+    setMessage("Email domain verified. Sending OTP…");
     const { error } = await supabase.auth.signInWithOtp({
       email: address,
       options: { emailRedirectTo: window.location.origin + "/student", shouldCreateUser: true }
@@ -70,7 +84,6 @@ export default function StudentAccess() {
               type="email"
               autoComplete="email"
               required
-              pattern="[A-Za-z0-9._%+-]+@vitapstudent\\.ac\\.in"
               title="Use your @vitapstudent.ac.in email address"
               placeholder="you@vitapstudent.ac.in"
               value={email}
@@ -87,9 +100,8 @@ export default function StudentAccess() {
 
         <div className="student-trust"><span className="student-lock" aria-hidden="true">◇</span><span>Access is limited to verified <b>@vitapstudent.ac.in</b> accounts.</span></div>
 
-        <nav className="student-portal-links" aria-label="Other VITORA portals">
-          <Link href="/organizer/register">Organiser access <span>↗</span></Link>
-          <Link href="/admin/login">Admin <span>↗</span></Link>
+        <nav className="student-portal-links" aria-label="VITORA">
+          <Link href="/">← Back to VITORA home</Link>
         </nav>
       </section>
       <div className="student-scene-caption" aria-hidden="true">VITORA <span>—</span> CAMPUS, IN MOTION</div>
