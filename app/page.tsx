@@ -119,6 +119,7 @@ export default function Home() {
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
+    const client = supabase;
     async function syncAccount(user: any) {
       if (!alive) return;
       const accountEmail = user?.email ?? null;
@@ -131,7 +132,7 @@ export default function Home() {
         setActiveTab("Discover");
         return;
       }
-      const { data: application } = await supabase.from("provider_applications")
+      const { data: application } = await client.from("provider_applications")
         .select("id,campus_id").eq("applicant_id", user.id).eq("status", "approved").maybeSingle();
       if (!alive) return;
       if (application) {
