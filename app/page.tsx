@@ -82,6 +82,8 @@ export default function Home() {
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [firstTime, setFirstTime] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [accountRole, setAccountRole] = useState<"admin" | "organiser" | "student" | null>(null);
@@ -173,27 +175,24 @@ export default function Home() {
   async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const studentEmail = email.trim().toLowerCase();
-    if (!/^[a-z0-9._%+-]+@vitapstudent\.ac\.in$/.test(studentEmail)) {
-      setAuthMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in.");
-      return;
+    if (!/^[a-z0-9._%+-]+@vitapstudent\\.ac\\.in$/.test(studentEmail)) { setAuthMessage("Use your VIT-AP student email ending in @vitapstudent.ac.in."); return; }
+    if (!supabase) { setAuthMessage("Sign-in is temporarily unavailable. Please try again later."); return; }
+    setLoading(true); setAuthMessage("");
+    if (firstTime) {
+      const preflight = await fetch("/api/email-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentEmail }) });
+      const check = await preflight.json();
+      if (!preflight.ok || !check.valid) { setAuthMessage(check.message || "This email could not be validated."); setLoading(false); return; }
+      const { error } = await supabase.auth.signInWithOtp({ email: studentEmail, options: { emailRedirectTo: window.location.origin + "/student", shouldCreateUser: true } });
+      setAuthMessage(error ? error.message : `First-time verification email sent to ${studentEmail}. Verify your email, then create your VITORA password on the Student portal.`);
+      setLoading(false); return;
     }
-    if (!supabase) {
-      setAuthMessage("Sign-in is temporarily unavailable. Please try again later.");
-      return;
-    }
-    setLoading(true);
-    setAuthMessage("");
-    const { error } = await supabase.auth.signInWithOtp({
-      email: studentEmail,
-      options: {
-        emailRedirectTo: window.location.origin,
-        shouldCreateUser: true
-      }
-    });
-    setAuthMessage(error
-      ? error.message
-      : `Verification email sent to ${studentEmail}. Open the email in your VIT-AP inbox and click “Verify email” to complete sign-in. If it isn’t visible, check Spam or Junk.`);
-    setLoading(false);
+    const { data, error } = await supabase.auth.signInWithPassword({ email: studentEmail, password });
+    if (error || !data.user) { setAuthMessage("Sign-in failed. Check your email and password. First-time users must verify their email first."); setLoading(false); return; }
+    if (data.user.app_metadata?.role === "admin") { window.location.href = "/admin/dashboard"; return; }
+    const { data: application } = await supabase.from("provider_applications").select("id").eq("applicant_id", data.user.id).eq("status", "approved").maybeSingle();
+    if (application) { window.location.href = "/organizer/dashboard"; return; }
+    if (!data.user.user_metadata?.vitora_password_set) { window.location.href = "/student"; return; }
+    setAuthOpen(false); setAuthMessage("");
   }
 
   async function reservePass(event: EventItem) {
@@ -451,7 +450,7 @@ export default function Home() {
 
       {authOpen && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) { setAuthOpen(false); setAuthMessage(""); } }}>
-          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Only VIT-AP student email addresses are allowed. We’ll email you a verification link every time you sign in.</p><form onSubmit={sendMagicLink}><label htmlFor="email">VIT-AP STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@vitapstudent.ac.in" pattern="[A-Za-z0-9._%+-]+@vitapstudent\.ac\.in" autoComplete="email" /><button className="primary-button" type="submit" disabled={loading}>{loading ? "Sending..." : "Send verification link"} <ArrowUpRight size={16} /></button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small><div className="auth-route-links"><a href="/student">Student portal</a><a href="/organizer/register">Organiser registration</a><a href="/admin/login">Admin sign in</a></div></section>
+          <section className="auth-modal"><button className="modal-close" onClick={() => { setAuthOpen(false); setAuthMessage(""); }} aria-label="Close"><X /></button><div className="auth-mark">V<span>.</span></div><span className="eyebrow">WELCOME TO YOUR CAMPUS</span><h2>Good to have<br /><span>you here.</span></h2><p>Verify your VIT-AP email once. After that, sign in with your email and password.</p><form onSubmit={sendMagicLink}><label htmlFor="email">VIT-AP STUDENT EMAIL</label><input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@vitapstudent.ac.in" pattern="[A-Za-z0-9._%+-]+@vitapstudent\\.ac\\.in" autoComplete="email" />{!firstTime && <><label htmlFor="home-password">PASSWORD</label><input id="home-password" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your VITORA password" /></>}<button className="primary-button" type="submit" disabled={loading}>{loading ? "Please wait..." : firstTime ? "Send first-time verification" : "Sign in"} <ArrowUpRight size={16} /></button><button type="button" className="student-link-button" onClick={()=>{setFirstTime(!firstTime);setAuthMessage("");}}>{firstTime ? "Already verified? Sign in with password" : "First time on VITORA? Verify your email"}</button></form>{authMessage && <div className="auth-message">{authMessage}</div>}<small>By continuing, you agree to use VITORA responsibly and follow campus event guidelines.</small><div className="auth-route-links"><a href="/student">Student portal</a><a href="/organizer/register">Organiser registration</a><a href="/admin/login">Admin sign in</a></div></section>
         </div>
       )}
 
