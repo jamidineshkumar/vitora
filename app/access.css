@@ -126,3 +126,27 @@
 @keyframes portal-pulse{0%,100%{opacity:.6;box-shadow:0 0 7px #fb7185}50%{opacity:1;box-shadow:0 0 17px 4px #fb7185}}
 @media(max-width:560px){.portal-cinematic{padding:25px 15px 52px}.portal-card{border-radius:23px;padding:29px 24px}.portal-brand{margin-bottom:38px}.portal-caption{bottom:14px;font-size:7px}.portal-orbit{width:130vw}.portal-orbit-two{width:100vw}.portal-footer>span{display:none}}
 @media(prefers-reduced-motion:reduce){.portal-card,.portal-aura,.portal-orbit,.portal-beam,.portal-eyebrow i{animation:none!important}.portal-submit{transition:none}}
+
+
+/* Additional cinematic motion layer */
+.portal-scene:before{content:"";position:absolute;inset:-30%;background:conic-gradient(from 0deg at 50% 50%,transparent 0 26%,rgba(225,29,72,.075) 31%,transparent 38% 62%,rgba(122,54,145,.07) 68%,transparent 76%);animation:portal-sweep 34s linear infinite;filter:blur(24px)}
+.portal-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 0 42%,rgba(255,255,255,.025) 48%,transparent 54%);background-size:220% 100%;animation:portal-scan 11s ease-in-out infinite}
+.portal-card{animation:portal-enter 850ms cubic-bezier(.2,.8,.2,1) both,portal-float 8s ease-in-out 1s infinite}
+.portal-card:after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(500px circle at var(--mx,50%) var(--my,0%),rgba(251,113,133,.11),transparent 55%);transition:opacity .4s}
+.portal-eyebrow{animation:portal-text-in .7s .25s both}
+.portal-card h1{animation:portal-text-in .8s .34s both}
+.portal-intro{animation:portal-text-in .8s .43s both}
+.portal-form{animation:portal-text-in .8s .52s both}
+.portal-field{position:relative;overflow:hidden}
+.portal-field:after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.055),transparent);transform:skewX(-20deg);pointer-events:none}
+.portal-field:focus-within:after{animation:portal-field-shine 1.2s ease}
+.portal-submit{position:relative;overflow:hidden}
+.portal-submit:before{content:"";position:absolute;top:-80%;bottom:-80%;left:-40%;width:25%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:rotate(20deg);transition:left .6s}
+.portal-submit:hover:before{left:125%}
+.portal-trust,.portal-footer{animation:portal-text-in .8s .65s both}
+@keyframes portal-sweep{to{transform:rotate(360deg)}}
+@keyframes portal-scan{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+@keyframes portal-float{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes portal-text-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes portal-field-shine{from{left:-70%}to{left:140%}}
+@media(prefers-reduced-motion:reduce){.portal-scene:before,.portal-scene:after,.portal-card,.portal-eyebrow,.portal-card h1,.portal-intro,.portal-form,.portal-trust,.portal-footer{animation:none!important}.portal-field:after,.portal-submit:before{display:none}}
