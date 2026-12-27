@@ -50,7 +50,9 @@ export default function StudentAccess() {
       options: { emailRedirectTo: window.location.origin + "/student", shouldCreateUser: true }
     });
     setSent(!error);
-    setMessage(error ? error.message : "Your secure sign-in link is on its way. Check your VIT-AP inbox.");
+    setMessage(error
+      ? error.message
+      : `Verification email sent to ${address}. Open the email in your VIT-AP inbox and click “Verify email” to complete sign-in. If it isn’t visible, check Spam or Junk.`);
     setBusy(false);
   }
 
