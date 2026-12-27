@@ -84,6 +84,7 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [accountRole, setAccountRole] = useState<"admin" | "organiser" | "student" | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
@@ -116,11 +117,32 @@ export default function Home() {
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) setUserEmail(data.session?.user.email ?? null);
-    });
+    async function syncAccount(user: any) {
+      if (!alive) return;
+      const accountEmail = user?.email ?? null;
+      setUserEmail(accountEmail);
+      if (!user) { setAccountRole(null); setApprovedProvider(null); return; }
+      if (user.app_metadata?.role === "admin") {
+        setAccountRole("admin");
+        setApprovedProvider(null);
+        setMyPasses([]);
+        setActiveTab("Discover");
+        return;
+      }
+      const { data: application } = await supabase.from("provider_applications")
+        .select("id,campus_id").eq("applicant_id", user.id).eq("status", "approved").maybeSingle();
+      if (!alive) return;
+      if (application) {
+        setAccountRole("organiser");
+        setApprovedProvider(application);
+      } else {
+        setAccountRole(accountEmail?.toLowerCase().endsWith("@vitapstudent.ac.in") ? "student" : null);
+        setApprovedProvider(null);
+      }
+    }
+    supabase.auth.getSession().then(({ data }) => syncAccount(data.session?.user ?? null));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserEmail(session?.user.email ?? null);
+      void syncAccount(session?.user ?? null);
     });
     supabase.from("events").select("id,title,category,description,venue,starts_at,cover_image_url,capacity,campus_id")
       .eq("status", "approved").order("starts_at", { ascending: true }).then(({ data, error }) => {
@@ -132,13 +154,6 @@ export default function Home() {
       listener.subscription.unsubscribe();
     };
   }, [supabase]);
-
-  useEffect(() => {
-    if (!supabase || !userEmail) { setApprovedProvider(null); return; }
-    supabase.from("provider_applications").select("id,campus_id")
-      .eq("contact_email", userEmail).eq("status", "approved").maybeSingle()
-      .then(({ data }) => setApprovedProvider(data ?? null));
-  }, [supabase, userEmail]);
 
   const visibleEvents = useMemo(() => events.filter((event) => {
     const term = search.trim().toLowerCase();
@@ -296,7 +311,7 @@ export default function Home() {
           <span className="brand-mark">V<span>.</span></span><span className="brand-name">VITORA<small>CAMPUS, IN MOTION</small></span>
         </a>
         <nav className={mobileMenu ? "main-nav nav-open" : "main-nav"}>
-          {["Discover", "My passes", "For organisers"].map((tab) => (
+          {(accountRole === "admin" ? ["Discover"] : accountRole === "organiser" ? ["Discover"] : ["Discover", "My passes", "For organisers"]).map((tab) => (
             <button key={tab} className={activeTab === tab ? "nav-link active" : "nav-link"} onClick={() => { setActiveTab(tab); setMobileMenu(false); }}>
               {tab}{tab === "My passes" && myPasses.length > 0 && <span className="nav-count">{myPasses.length}</span>}
             </button>
@@ -304,7 +319,7 @@ export default function Home() {
         </nav>
         <div className="header-actions">
           <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice("You’re all caught up. New campus updates will appear here.")}><Bell size={17} /></button>
-          {userEmail ? <div className="profile-area"><button className="profile-chip" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><span className="profile-email">{userEmail.split("@")[0]}</span><UserRound size={15}/><ChevronDown size={13}/></button>{profileOpen&&<div className="profile-menu"><div className="profile-menu-head"><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><div><strong>My account</strong><small>{userEmail}</small></div></div><button onClick={()=>{setActiveTab("My passes");setProfileOpen(false)}}><Ticket size={15}/> My passes</button><button onClick={()=>{setProfileOpen(false);signOut()}}><LogOut size={15}/> Sign out</button></div>}</div> : <button className="sign-in-button" onClick={() => setAuthOpen(true)}>Sign in / Register <ArrowUpRight size={15} /></button>}
+          {userEmail ? <div className="profile-area"><button className="profile-chip" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><span className="profile-email">{accountRole === "admin" ? "Admin account" : accountRole === "organiser" ? "Organiser account" : userEmail.split("@")[0]}</span><UserRound size={15}/><ChevronDown size={13}/></button>{profileOpen&&<div className="profile-menu"><div className="profile-menu-head"><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><div><strong>{accountRole === "admin" ? "VITORA administrator" : accountRole === "organiser" ? "Verified organiser" : "Student account"}</strong><small>{userEmail}</small></div></div>{accountRole === "admin" && <button onClick={()=>{window.location.href="/admin/dashboard"}}><ShieldCheck size={15}/> Admin control room</button>}{accountRole === "organiser" && <button onClick={()=>{window.location.href="/organizer/dashboard"}}><CalendarDays size={15}/> Organiser workspace</button>}{accountRole === "student" && <button onClick={()=>{setActiveTab("My passes");setProfileOpen(false)}}><Ticket size={15}/> My passes</button>}<button onClick={()=>{setProfileOpen(false);signOut()}}><LogOut size={15}/> Sign out</button></div>}</div> : <button className="sign-in-button" onClick={() => setAuthOpen(true)}>Sign in / Register <ArrowUpRight size={15} /></button>}
           <button className="mobile-menu-button" aria-label="Toggle menu" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button>
         </div>
       </header>
@@ -318,7 +333,7 @@ export default function Home() {
               <p className="hero-description">The events, the people, the moments you’ll talk about long after they happen. Find it all here.</p>
               <div className="hero-actions">
                 <button className="primary-button" onClick={() => document.getElementById("events")?.scrollIntoView({ behavior: "smooth" })}>Explore events <ArrowUpRight size={16} /></button>
-                <button className="text-button" onClick={() => setAuthOpen(true)}>I’m an organiser <ArrowRight size={15} /></button>
+                {accountRole === "admin" ? <button className="text-button" onClick={() => { window.location.href = "/admin/dashboard"; }}>Admin control room <ArrowRight size={15} /></button> : accountRole === "organiser" ? <button className="text-button" onClick={() => { window.location.href = "/organizer/dashboard"; }}>Organiser workspace <ArrowRight size={15} /></button> : <button className="text-button" onClick={() => setAuthOpen(true)}>I’m an organiser <ArrowRight size={15} /></button>}
               </div>
               <div className="hero-proof"><div className="avatar-stack"><i>V</i><i>✦</i><i>KC</i><i>+</i></div><span><strong>One campus.</strong> Countless experiences.</span></div>
             </div>
@@ -386,7 +401,7 @@ export default function Home() {
         </>
       )}
 
-      {activeTab === "My passes" && (
+      {accountRole !== "admin" && accountRole !== "organiser" && activeTab === "My passes" && (
         <section className="workspace-section">
           <div className="eyebrow"><span className="eyebrow-line" /> YOUR VITORA</div><h1>All your <span>moments.</span></h1>
           <p className="workspace-lead">Your event registrations and passes, together in one place.</p>
@@ -396,7 +411,7 @@ export default function Home() {
         </section>
       )}
 
-      {activeTab === "For organisers" && (
+      {accountRole !== "admin" && accountRole !== "organiser" && activeTab === "For organisers" && (
         <section className="workspace-section organiser-workspace">
           <div className="eyebrow"><span className="eyebrow-line" /> FOR THE PEOPLE WHO MAKE IT HAPPEN</div><h1>Bring your idea<br /><span>to life.</span></h1>
           <p className="workspace-lead">Create a space for your community. Apply to become an event organiser on VITORA.</p>
@@ -429,7 +444,7 @@ export default function Home() {
           <section className="event-modal">
             <button className="modal-close" onClick={() => setSelectedEvent(null)} aria-label="Close"><X /></button>
             <div className="modal-art"><span>VITORA EVENT / {selectedEvent.featured ? "FEATURED" : "CAMPUS"}</span><div className="modal-art-word">{selectedEvent.title.split(" ")[0]}</div><span className="modal-art-foot">MAKE THIS MOMENT YOURS</span></div>
-            <div className="modal-content"><span className="eyebrow">{selectedEvent.category}</span><h2>{selectedEvent.title}</h2><p>{selectedEvent.description}</p><div className="modal-details"><div><CalendarDays size={17} /><span>{formatDate(selectedEvent.starts_at)}</span></div><div><MapPin size={17} /><span>{selectedEvent.venue}</span></div><div><Users size={17} /><span>{selectedEvent.registrations?.toLocaleString("en-IN") ?? "—"} people interested</span></div></div><button className="primary-button modal-cta" disabled={loading} onClick={() => reservePass(selectedEvent)}>{loading ? "Please wait..." : "Reserve your pass"} <ArrowUpRight size={16} /></button><small className="modal-note">Pass availability and final event details are confirmed by the organiser.</small></div>
+            <div className="modal-content"><span className="eyebrow">{selectedEvent.category}</span><h2>{selectedEvent.title}</h2><p>{selectedEvent.description}</p><div className="modal-details"><div><CalendarDays size={17} /><span>{formatDate(selectedEvent.starts_at)}</span></div><div><MapPin size={17} /><span>{selectedEvent.venue}</span></div><div><Users size={17} /><span>{selectedEvent.registrations?.toLocaleString("en-IN") ?? "—"} people interested</span></div></div>{accountRole === "admin" ? <button className="primary-button modal-cta" onClick={() => { setSelectedEvent(null); window.location.href = "/admin/dashboard"; }}>Open admin control room <ArrowUpRight size={16} /></button> : accountRole === "organiser" ? <button className="primary-button modal-cta" onClick={() => { setSelectedEvent(null); window.location.href = "/organizer/dashboard"; }}>Open organiser workspace <ArrowUpRight size={16} /></button> : <button className="primary-button modal-cta" disabled={loading} onClick={() => reservePass(selectedEvent)}>{loading ? "Please wait..." : "Reserve your pass"} <ArrowUpRight size={16} /></button>}<small className="modal-note">Pass availability and final event details are confirmed by the organiser.</small></div>
           </section>
         </div>
       )}
