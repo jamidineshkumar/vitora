@@ -73,7 +73,7 @@ function formatDate(value: string) {
 }
 
 export default function Home() {
-  const [intro, setIntro] = useState(true);
+  const [intro, setIntro] = useState(false);
   const [introTime, setIntroTime] = useState(0);
   const [activeTab, setActiveTab] = useState("Discover");
   const [activeCategory, setActiveCategory] = useState("All events");
@@ -99,6 +99,13 @@ export default function Home() {
   const [approvedProvider, setApprovedProvider] = useState<{ id: string; campus_id: string } | null>(null);
   const [eventDraft, setEventDraft] = useState({ title: "", category: "Cultural", description: "", venue: "", starts_at: "", capacity: "" });
   const [eventStatus, setEventStatus] = useState("");
+  const [helpName,setHelpName]=useState("");
+  const [helpEmail,setHelpEmail]=useState("");
+  const [helpCategory,setHelpCategory]=useState("Registration & passes");
+  const [helpSubject,setHelpSubject]=useState("");
+  const [helpMessage,setHelpMessage]=useState("");
+  const [helpStatus,setHelpStatus]=useState("");
+  const [helpBusy,setHelpBusy]=useState(false);
 
   const supabase = useMemo(() => getSupabase(), []);
 
@@ -276,6 +283,23 @@ export default function Home() {
     setLoading(false);
   }
 
+  async function submitHelpRequest(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(!supabase){setHelpStatus("Support is temporarily unavailable. Please try again.");return;}
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user){setAuthOpen(true);setAuthMessage("Sign in with your VIT-AP student account before submitting a support request.");return;}
+    const senderEmail=(user.email??"").toLowerCase();
+    if(!senderEmail.endsWith("@vitapstudent.ac.in")){setHelpStatus("Please use your VIT-AP student account.");return;}
+    setHelpBusy(true);setHelpStatus("");
+    const {error}=await supabase.from("support_tickets").insert({
+      user_id:user.id,requester_name:helpName.trim()||user.user_metadata?.full_name||senderEmail.split("@")[0],
+      requester_email:senderEmail,category:helpCategory,subject:helpSubject.trim(),message:helpMessage.trim()
+    });
+    if(error)setHelpStatus(error.message);
+    else{setHelpStatus("Your request has been sent to the VITORA support desk. You can expect a response by email.");setHelpSubject("");setHelpMessage("");}
+    setHelpBusy(false);
+  }
+
   async function signOut() {
     await supabase?.auth.signOut();
     setUserEmail(null);
@@ -308,7 +332,7 @@ export default function Home() {
       <div className="ambient ambient-a" /><div className="ambient ambient-b" />
       <header className="site-header">
         <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("Discover"); }}>
-          <span className="brand-mark">V<span>.</span></span><span className="brand-name">VITORA<small>CAMPUS, IN MOTION</small></span>
+          <span className="brand-mark">V<span>.</span></span><span className="brand-name">VITORA<small>VIT-AP CAMPUS EVENTS</small></span>
         </a>
         <nav className={mobileMenu ? "main-nav nav-open" : "main-nav"}>
           {(accountRole === "admin" ? ["Discover"] : ["Discover", "My passes"]).map((tab) => (
@@ -318,7 +342,7 @@ export default function Home() {
           ))}
         </nav>
         <div className="header-actions">
-          <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice("You’re all caught up. New campus updates will appear here.")}><Bell size={17} /></button>
+          
           {userEmail ? <div className="profile-area"><button className="profile-chip" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><span className="profile-email">{accountRole === "admin" ? "Admin account" : accountRole === "organiser" ? "Organiser account" : userEmail.split("@")[0]}</span><UserRound size={15}/><ChevronDown size={13}/></button>{profileOpen&&<div className="profile-menu"><div className="profile-menu-head"><span className="avatar">{userEmail.slice(0,1).toUpperCase()}</span><div><strong>{accountRole === "admin" ? "VITORA administrator" : accountRole === "organiser" ? "Verified organiser" : "Student account"}</strong><small>{userEmail}</small></div></div>{accountRole === "admin" && <button onClick={()=>{window.location.href="/admin/dashboard"}}><ShieldCheck size={15}/> Admin control room</button>}{accountRole === "organiser" && <button onClick={()=>{window.location.href="/organizer/dashboard"}}><CalendarDays size={15}/> Organiser workspace</button>}{accountRole === "student" && <button onClick={()=>{setActiveTab("My passes");setProfileOpen(false)}}><Ticket size={15}/> My passes</button>}<button onClick={()=>{setProfileOpen(false);signOut()}}><LogOut size={15}/> Sign out</button></div>}</div> : <button className="sign-in-button" onClick={() => setAuthOpen(true)}>Sign in / Register <ArrowUpRight size={15} /></button>}
           <button className="mobile-menu-button" aria-label="Toggle menu" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button>
         </div>
@@ -328,14 +352,14 @@ export default function Home() {
         <>
           <section className="hero-section">
             <div className="hero-copy">
-              <div className="eyebrow"><span className="eyebrow-line" /> THE CAMPUS EXPERIENCE PLATFORM</div>
-              <h1>There’s more<br />to <span>campus life.</span></h1>
-              <p className="hero-description">The events, the people, the moments you’ll talk about long after they happen. Find it all here.</p>
+              <div className="eyebrow"><span className="eyebrow-line" /> VIT-AP UNIVERSITY · CAMPUS EVENTS</div>
+              <h1>Campus life,<br /><span>all in one place.</span></h1>
+              <p className="hero-description">Discover VIT-AP events, register for experiences and keep every event pass together.</p>
               <div className="hero-actions">
                 <button className="primary-button" onClick={() => document.getElementById("events")?.scrollIntoView({ behavior: "smooth" })}>Explore events <ArrowUpRight size={16} /></button>
                 {accountRole === "admin" && <button className="text-button" onClick={() => { window.location.href = "/admin/dashboard"; }}>Admin control room <ArrowRight size={15} /></button>}
               </div>
-              <div className="hero-proof"><div className="avatar-stack"><i>V</i><i>✦</i><i>KC</i><i>+</i></div><span><strong>One campus.</strong> Countless experiences.</span></div>
+              <div className="hero-proof"><span><strong>VIT-AP Amaravati</strong> · Student-led campus event discovery</span></div>
             </div>
             <div className="hero-visual">
               <div className="visual-glow" />
@@ -409,7 +433,19 @@ export default function Home() {
 
 
 
-      <footer className="site-footer"><div className="footer-brand"><span className="brand-mark">V<span>.</span></span><div><strong>VITORA</strong><small>CAMPUS, IN MOTION</small></div></div><span>BUILT FOR THE MOMENTS THAT MATTER.</span><div className="footer-links"><a href="#events">Discover</a><button onClick={() => setAuthOpen(true)}>Get in touch</button><a href="https://www.instagram.com/" target="_blank" rel="noreferrer"><Instagram size={15} /></a><a href="/admin/login">Admin</a></div><span className="copyright">© 2027 VITORA</span></footer>
+          <section className="support-section" id="get-in-touch">
+            <div className="support-heading"><div className="eyebrow"><span className="eyebrow-line" /> VITORA HELP DESK</div><h2>Need a hand?<br/><span>We’re listening.</span></h2><p>Ask about event registration, passes, account access or anything related to VITORA. The campus support team will review your request.</p></div>
+            <form className="support-form" onSubmit={submitHelpRequest}>
+              <div className="support-form-grid">
+                <label>Your name<input value={helpName} onChange={e=>setHelpName(e.target.value)} placeholder="Full name"/></label>
+                <label>Topic<select value={helpCategory} onChange={e=>setHelpCategory(e.target.value)}>{["Registration & passes","Account & sign-in","Event information","Organiser support","Accessibility","Other"].map(x=><option key={x}>{x}</option>)}</select></label>
+              </div>
+              <label>Subject<input required value={helpSubject} onChange={e=>setHelpSubject(e.target.value)} placeholder="What do you need help with?"/></label>
+              <label>Describe your issue<textarea required rows={5} value={helpMessage} onChange={e=>setHelpMessage(e.target.value)} placeholder="Include the event name or pass code if relevant. Please do not share your password."/></label>
+              <div className="support-submit"><span>{helpStatus||"Sign in with your VIT-AP student account to submit a request."}</span><button className="primary-button" disabled={helpBusy}>{helpBusy?"Sending…":"Send request"} <ArrowUpRight size={15}/></button></div>
+            </form>
+          </section>
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-mark">V<span>.</span></span><div><strong>VITORA</strong><small>CAMPUS, IN MOTION</small></div></div><span>STUDENT-LED EVENT DISCOVERY FOR VIT-AP</span><div className="footer-links"><a href="#events">Discover</a><a href="#get-in-touch">Get in touch</a><a href="https://www.instagram.com/dinuvox/" target="_blank" rel="noreferrer" aria-label="DinuVoX Instagram"><Instagram size={15} /> DinuVoX</a><a href="/admin/login">Admin</a></div><span className="copyright">© 2027 VITORA</span></footer>
 
       {selectedEvent && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedEvent(null); }}>
