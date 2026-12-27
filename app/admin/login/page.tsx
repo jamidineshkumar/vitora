@@ -9,7 +9,7 @@ import { getSupabase } from "@/lib/supabase";
 const ADMIN_EMAIL = "jamidinesh77@gmail.com";
 
 export default function AdminLogin() {
-  const [mode,setMode]=useState<"signup"|"signin">("signup");
+  const [mode,setMode]=useState<"signup"|"signin">("signin");
   const [password,setPassword]=useState("");
   const [confirm,setConfirm]=useState("");
   const [message,setMessage]=useState("");
