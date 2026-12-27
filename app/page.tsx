@@ -177,7 +177,7 @@ export default function Home() {
     });
     setAuthMessage(error
       ? error.message
-      : "Verification email sent. Open the link in your VIT-AP student inbox to verify your email and sign in.");
+      : `Verification email sent to ${studentEmail}. Open the email in your VIT-AP inbox and click “Verify email” to complete sign-in. If it isn’t visible, check Spam or Junk.`);
     setLoading(false);
   }
 
